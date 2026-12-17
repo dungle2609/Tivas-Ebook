@@ -421,7 +421,7 @@ body.paged:not(.bars-on) .rbot{transform:translateY(100%)}
 .syncb{position:relative}
 .syncb::after{content:'';position:absolute;right:8px;bottom:9px;width:9px;height:9px;border-radius:50%;background:var(--soft);box-shadow:0 0 0 2px var(--bg)}
 .syncb[data-st=ok]::after,.sy-st[data-st=ok] i{background:#2e9e5b}
-.syncb[data-st=wait]::after,.syncb[data-st=send]::after,.sy-st[data-st=wait] i,.sy-st[data-st=send] i{background:#2f7fd6}
+.syncb[data-st=wait]::after,.syncb[data-st=send]::after,.syncb[data-st=move]::after,.sy-st[data-st=wait] i,.sy-st[data-st=send] i,.sy-st[data-st=move] i{background:#2f7fd6}
 .syncb[data-st=err]::after,.syncb[data-st=wrong]::after,.sy-st[data-st=err] i,.sy-st[data-st=wrong] i{background:var(--acc)}
 .syncb[data-st=offline]::after,.syncb[data-st=slow]::after,.sy-st[data-st=offline] i,.sy-st[data-st=slow] i{background:#d08700}
 .lnk{color:var(--ink);font-weight:600;text-decoration:underline;text-underline-offset:3px;min-height:32px;white-space:nowrap}
@@ -1416,18 +1416,20 @@ body.paged:not(.bars-on) .rbot{transform:translateY(100%)}
 </script>
 <script>
 /* dong-bo.js: đồng bộ qua Firebase Realtime Database, chỉ có trong bản một file (github/index.html).
-   Nói chuyện bằng REST + EventSource như app Đào Sâu, không dùng SDK, dùng chung project "dao-sau".
+   Nói chuyện bằng REST + EventSource như app Đào Sâu, không dùng SDK. Project Firebase riêng: "Ebook" (ebook-91003).
 
    Dữ liệu trên Firebase:
-     daosau/<mã>/data            = { state: 'ebook', stamp, books/<id>, progress/<id>, srs/<id>, settings }  (được nghe trực tiếp)
-     daosau/<mã>-<asset>/data    = { state: nội dung .md, stamp, more }                                       (chỉ tải khi mở sách)
+     ebook/<mã>/data            = { state: 'ebook', stamp, books/<id>, progress/<id>, srs/<id>, settings }  (được nghe trực tiếp)
+     ebook/<mã>-<asset>/data    = { state: nội dung .md, stamp, more }                                       (chỉ tải khi mở sách)
    Mỗi mục là { j: chuỗi JSON, t: thời điểm }: giữ nguyên mảng rỗng và khỏi vướng ký tự cấm trong tên khoá.
-   Quy tắc bảo mật của project chỉ cho đọc/ghi khi biết mã dài ít nhất 16 ký tự và bắt buộc có state + stamp.
+   Quy tắc bảo mật: khoá toàn bộ, chỉ cho đọc/ghi nhánh ebook/<mã> khi biết mã dài ít nhất 16 ký tự; không liệt kê được các mã.
 
    Mã đồng bộ KHÔNG ghi trong file này vì repo công khai: ai có mã là xem và sửa được thư viện. */
 (function () {
   'use strict';
-  const DB = 'https://dao-sau-default-rtdb.asia-southeast1.firebasedatabase.app/daosau/';
+  const DB = 'https://ebook-91003-default-rtdb.asia-southeast1.firebasedatabase.app/ebook/';
+  // bản đầu tiên (18/12/2026) để tạm dữ liệu ở project Đào Sâu: mã nào có dữ liệu bên đó thì chép sang một lần
+  const OLD = 'https://dao-sau-default-rtdb.asia-southeast1.firebasedatabase.app/daosau/';
   const KEY = 'eb1:sync';
   // bắt buộc có tiền tố ebook- để không lỡ dán nhầm mã của app Đào Sâu và ghi đè lên dữ liệu bên đó
   const RE = /^ebook-[a-z0-9-]{16,58}$/;
@@ -1502,11 +1504,37 @@ body.paged:not(.bars-on) .rbot{transform:translateY(100%)}
   function stop(st) { dead = true; clearTimeout(retry); if (es) es.close(); es = null; status(st); }
   function later() { clearTimeout(retry); retry = setTimeout(connect, 15000); }
 
+  // chép dữ liệu của mã này từ project cũ; nội dung sách đi trước, danh mục ghi sau cùng nên dở chừng thì lần sau làm lại được
+  async function readOld() {
+    let old;
+    try { old = await call('GET', OLD + code + '/data.json'); } catch (e) { if (e.code === 'revoked') return null; throw e; }
+    if (!old || old.state !== 'ebook') return null;
+    status('move');
+    const patch = {};
+    for (const id of Object.keys(old.books || {})) {
+      const d = decode(old.books[id]);
+      if (d && d.asset) {
+        const v = await call('GET', OLD + code + '-' + d.asset + '/data.json');
+        if (!v) continue;
+        await call('PUT', textUrl(d.asset), JSON.stringify(v));
+      }
+      patch['books/' + id] = old.books[id];
+    }
+    ['progress', 'srs'].forEach((k) => Object.keys(old[k] || {}).forEach((id) => { patch[k + '/' + id] = old[k][id]; }));
+    if (old.settings) patch.settings = old.settings;
+    return patch;
+  }
   async function rootReady(my) {
     if (tree.state && tree.state !== 'ebook') { stop('wrong'); return; }
     if (!tree.state) {
       // lần đầu dùng mã này: tạo phần khung mà quy tắc bảo mật bắt buộc (PATCH nên không đè dữ liệu máy khác vừa ghi)
-      try { await call('PATCH', metaUrl(''), JSON.stringify({ state: 'ebook', stamp: Date.now() })); } catch (e) {
+      try {
+        const patch = Object.assign(await readOld() || {}, { state: 'ebook', stamp: Date.now() });
+        if (my !== es) return;
+        if (Object.keys(patch).length > 2 && await call('GET', metaUrl('state'))) { connect(); return; } // máy khác vừa chép xong trước
+        await call('PATCH', metaUrl(''), JSON.stringify(patch));
+        Object.keys(patch).forEach((k) => put(k, patch[k]));
+      } catch (e) {
         if (my !== es) return;
         if (e.code === 'revoked') stop('denied'); else { status('offline'); es.close(); es = null; later(); }
         return;
@@ -2974,7 +3002,8 @@ body.paged:not(.bars-on) .rbot{transform:translateY(100%)}
       offline: 'Mất kết nối. Mọi thay đổi vẫn lưu trên máy này và sẽ tự gửi khi có mạng.',
       err: 'Firebase từ chối truy cập. Quy tắc bảo mật của database có thể đã bị đổi.',
       wrong: 'Mã này đang được app khác dùng. Hãy tắt đồng bộ rồi tạo mã mới cho thư viện.',
-      send: 'Đang gửi sách từ máy này lên…'
+      send: 'Đang gửi sách từ máy này lên…',
+      move: 'Đang chuyển sách sang project Firebase riêng của ebook…'
     });
   }
   function setSync(st) {
