@@ -417,6 +417,25 @@ body.paged:not(.bars-on) .rbot{transform:translateY(100%)}
 .field+#sOut,.field+.note{margin-top:10px}
 @media (max-width:560px){.hero-in{min-height:min(36vh,280px);padding:18px 18px 16px}}
 
+/* đồng bộ bằng mã (bản GitHub) */
+.syncb{position:relative}
+.syncb::after{content:'';position:absolute;right:8px;bottom:9px;width:9px;height:9px;border-radius:50%;background:var(--soft);box-shadow:0 0 0 2px var(--bg)}
+.syncb[data-st=ok]::after,.sy-st[data-st=ok] i{background:#2e9e5b}
+.syncb[data-st=wait]::after,.syncb[data-st=send]::after,.sy-st[data-st=wait] i,.sy-st[data-st=send] i{background:#2f7fd6}
+.syncb[data-st=err]::after,.syncb[data-st=wrong]::after,.sy-st[data-st=err] i,.sy-st[data-st=wrong] i{background:var(--acc)}
+.syncb[data-st=offline]::after,.syncb[data-st=slow]::after,.sy-st[data-st=offline] i,.sy-st[data-st=slow] i{background:#d08700}
+.lnk{color:var(--ink);font-weight:600;text-decoration:underline;text-underline-offset:3px;min-height:32px;white-space:nowrap}
+.sy p{margin:0 0 12px;line-height:1.55}
+.sy h3{margin:20px 0 4px;font:600 16px/1.3 var(--ui)}
+.sy .btn{width:100%;justify-content:center}
+.sy .field{margin:0 0 10px}
+.sy .field input{font-size:16px;min-width:0}
+.sy .note{margin:12px 0}
+.sy-st{display:flex;gap:10px;align-items:flex-start}
+.sy-st i{flex:none;width:10px;height:10px;border-radius:50%;background:var(--soft);margin-top:7px}
+.sy-code code{display:block;padding:11px 12px;border-radius:12px;background:var(--panel);font-size:15px;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
+.sy-row{display:flex;gap:8px}
+
 </style>
 </head>
 <body>
@@ -446,6 +465,7 @@ body.paged:not(.bars-on) .rbot{transform:translateY(100%)}
         <p id="libCount" class="sub">Đang mở thư viện…</p>
       </div>
       <div class="lact">
+        <button class="ib syncb" id="syncBtn" type="button" data-act="sync" aria-label="Đồng bộ giữa các máy"><svg><use href="#i-cloud"/></svg></button>
         <button class="ib" type="button" data-act="lib-search" aria-label="Tìm sách"><svg><use href="#i-search"/></svg></button>
         <button class="btn pri addb" type="button" data-act="import" aria-label="Thêm sách"><svg><use href="#i-plus"/></svg><span>Thêm sách</span></button>
       </div>
@@ -1395,6 +1415,200 @@ body.paged:not(.bars-on) .rbot{transform:translateY(100%)}
 
 </script>
 <script>
+/* dong-bo.js: đồng bộ qua Firebase Realtime Database, chỉ có trong bản một file (github/index.html).
+   Nói chuyện bằng REST + EventSource như app Đào Sâu, không dùng SDK, dùng chung project "dao-sau".
+
+   Dữ liệu trên Firebase:
+     daosau/<mã>/data            = { state: 'ebook', stamp, books/<id>, progress/<id>, srs/<id>, settings }  (được nghe trực tiếp)
+     daosau/<mã>-<asset>/data    = { state: nội dung .md, stamp, more }                                       (chỉ tải khi mở sách)
+   Mỗi mục là { j: chuỗi JSON, t: thời điểm }: giữ nguyên mảng rỗng và khỏi vướng ký tự cấm trong tên khoá.
+   Quy tắc bảo mật của project chỉ cho đọc/ghi khi biết mã dài ít nhất 16 ký tự và bắt buộc có state + stamp.
+
+   Mã đồng bộ KHÔNG ghi trong file này vì repo công khai: ai có mã là xem và sửa được thư viện. */
+(function () {
+  'use strict';
+  const DB = 'https://dao-sau-default-rtdb.asia-southeast1.firebasedatabase.app/daosau/';
+  const KEY = 'eb1:sync';
+  // bắt buộc có tiền tố ebook- để không lỡ dán nhầm mã của app Đào Sâu và ghi đè lên dữ liệu bên đó
+  const RE = /^ebook-[a-z0-9-]{16,58}$/;
+  const PART = 2500000; // Firebase giới hạn 10 MB mỗi chuỗi; tiếng Việt tối đa 3 byte mỗi chữ
+
+  const rnd = (n, chars) => {
+    const v = new Uint32Array(n);
+    crypto.getRandomValues(v);
+    return Array.prototype.map.call(v, (x) => chars[x % chars.length]).join('');
+  };
+  const clean = (s) => String(s || '').trim().replace(/^.*#dong-bo=/, '').trim().toLowerCase();
+
+  let code = '';
+  try { const v = JSON.parse(localStorage.getItem(KEY) || 'null'); if (v && RE.test(v.code)) code = v.code; } catch (e) { /* bỏ qua */ }
+
+  const SYNC = window.EBOOK_SYNC = {
+    code, clean, client: null, onStatus: null,
+    valid: (c) => RE.test(c),
+    newCode: () => 'ebook-' + [0, 1, 2, 3, 4].map(() => rnd(4, 'abcdefghijkmnpqrstuvwxyz23456789')).join('-'),
+    save(c) {
+      try {
+        if (c) localStorage.setItem(KEY, JSON.stringify({ code: c })); else localStorage.removeItem(KEY);
+        return true;
+      } catch (e) { return false; }
+    },
+    link: () => location.origin + location.pathname + '#dong-bo=' + code,
+    fromLink(hash) { const m = /^#dong-bo=(.+)$/.exec(hash || ''); return m ? clean(m[1]) : ''; }
+  };
+  if (!code) return;
+
+  // ---------- gọi REST ----------
+  const fail = (msg, c) => Object.assign(new Error(msg), { code: c });
+  async function call(method, url, body) {
+    let r;
+    try {
+      r = await fetch(url + (method === 'GET' ? '' : '?print=silent'), {
+        method, body, cache: 'no-store',
+        keepalive: document.visibilityState === 'hidden' && !!body && body.length < 20000 // đang rời trang: vẫn gửi nốt chỗ đọc
+      });
+    } catch (e) { throw fail('không kết nối được Firebase', 'unavailable'); }
+    if (r.status === 401 || r.status === 403) throw fail('Firebase từ chối truy cập', 'revoked');
+    if (!r.ok) throw fail('Firebase báo lỗi ' + r.status, 'unavailable');
+    return method === 'GET' ? r.json() : null;
+  }
+  const enc = (p) => p.split('/').map(encodeURIComponent).join('/');
+  const metaUrl = (p) => DB + code + '/data' + (p ? '/' + enc(p) : '') + '.json';
+  const textUrl = (id) => DB + code + '-' + id + '/data.json';
+
+  // ---------- bản sao danh mục trên máy, cập nhật trực tiếp ----------
+  let tree = {}, es = null, beat = 0, retry = 0, dead = false, opened = 0;
+  const subs = [];
+  const short = (p) => p.replace(/^data\/users\/me\/(lists\/)?/, '');
+  const status = (st) => { if (SYNC.onStatus) SYNC.onStatus(st); };
+  const decode = (x) => { try { return x && typeof x.j === 'string' ? JSON.parse(x.j) : null; } catch (e) { return null; } };
+
+  function put(path, data) {
+    const seg = path.split('/').filter(Boolean);
+    if (!seg.length) { tree = data && typeof data === 'object' ? data : {}; return; }
+    const last = seg.pop();
+    let o = tree;
+    seg.forEach((k) => { if (!o[k] || typeof o[k] !== 'object') o[k] = {}; o = o[k]; });
+    if (data === null) delete o[last]; else o[last] = data;
+  }
+  function emit(top) {
+    subs.forEach((s) => {
+      if (top && s.path !== top) return;
+      const x = tree[s.path], meta = { fromCache: false };
+      if (s.list) s.cb({ metadata: meta, docs: Object.keys(x && typeof x === 'object' ? x : {}).map((id) => ({ id, data: () => decode(x[id]) })) });
+      else { const v = decode(x); s.cb({ metadata: meta, exists: !!v, data: () => v }); }
+    });
+  }
+  function stop(st) { dead = true; clearTimeout(retry); if (es) es.close(); es = null; status(st); }
+  function later() { clearTimeout(retry); retry = setTimeout(connect, 15000); }
+
+  async function rootReady(my) {
+    if (tree.state && tree.state !== 'ebook') { stop('wrong'); return; }
+    if (!tree.state) {
+      // lần đầu dùng mã này: tạo phần khung mà quy tắc bảo mật bắt buộc (PATCH nên không đè dữ liệu máy khác vừa ghi)
+      try { await call('PATCH', metaUrl(''), JSON.stringify({ state: 'ebook', stamp: Date.now() })); } catch (e) {
+        if (my !== es) return;
+        if (e.code === 'revoked') stop('denied'); else { status('offline'); es.close(); es = null; later(); }
+        return;
+      }
+      if (my !== es) return;
+    }
+    emit('');
+    opened++;
+    status('ok');
+  }
+  function connect() {
+    if (dead) return;
+    clearTimeout(retry);
+    if (es) es.close();
+    beat = Date.now();
+    const my = es = new EventSource(metaUrl(''));
+    const on = (name, fn) => my.addEventListener(name, (e) => { if (my !== es) return; beat = Date.now(); fn(e); });
+    const read = (e) => { try { return JSON.parse(e.data); } catch (x) { return null; } };
+    on('put', (e) => {
+      const d = read(e);
+      if (!d) return;
+      put(d.path, d.data);
+      if (d.path === '/') rootReady(my); else emit(d.path.split('/')[1]);
+    });
+    on('patch', (e) => {
+      const d = read(e);
+      if (!d || !d.data) return;
+      const tops = {};
+      Object.keys(d.data).forEach((k) => { const p = (d.path + '/' + k).replace(/^\/+/, ''); put(p, d.data[k]); tops[p.split('/')[0]] = 1; });
+      Object.keys(tops).forEach(emit);
+    });
+    on('keep-alive', () => {});
+    on('cancel', () => stop('denied'));
+    on('auth_revoked', () => stop('denied'));
+    my.onerror = () => {
+      if (my !== es) return;
+      status('offline');
+      if (my.readyState !== 2) return; // trình duyệt tự nối lại
+      es = null;
+      later();
+      if (!opened) call('GET', metaUrl('state')).catch((e) => { if (e.code === 'revoked') stop('denied'); });
+    };
+  }
+  // điện thoại hay ngắt kết nối ngầm khi tắt màn hình: Firebase gửi nhịp 30 giây một lần, quá lâu không thấy thì nối lại
+  const check = (ms) => { if (!dead && document.visibilityState === 'visible' && (!es || Date.now() - beat > ms)) connect(); };
+  document.addEventListener('visibilitychange', () => check(40000));
+  window.addEventListener('online', () => check(0));
+  setInterval(() => check(75000), 20000);
+
+  // ---------- giao diện giống kho dữ liệu mà app.js đang dùng ----------
+  const sub = (path, list) => ({
+    onSnapshot(cb) {
+      subs.push({ path: short(path), list, cb });
+      if (!es) connect(); else if (opened) setTimeout(() => emit(short(path)), 0);
+    }
+  });
+  const db = {
+    collection: (p) => sub(p, true),
+    doc: (p) => Object.assign(sub(p, false), {
+      async set(data) {
+        const v = { j: JSON.stringify(data), t: Date.now() };
+        await call('PUT', metaUrl(short(p)), JSON.stringify(v));
+        put(short(p), v);
+      },
+      async delete() {
+        await call('DELETE', metaUrl(short(p)));
+        put(short(p), null);
+      }
+    })
+  };
+  const assets = {
+    async upload(blob) {
+      const text = await blob.text(), id = rnd(16, 'abcdefghijklmnopqrstuvwxyz0123456789'), parts = [];
+      for (let i = 0; i < text.length || !i;) {
+        let end = Math.min(text.length, i + PART);
+        if (end < text.length && /[\uD800-\uDBFF]/.test(text[end - 1])) end--; // không cắt đôi biểu tượng cảm xúc
+        parts.push(text.slice(i, end));
+        if (end >= text.length) break;
+        i = end;
+      }
+      const v = { state: parts[0], stamp: Date.now() };
+      if (parts.length > 1) { v.more = {}; parts.slice(1).forEach((x, i) => { v.more['p' + (i + 1)] = x; }); }
+      await call('PUT', textUrl(id), JSON.stringify(v));
+      return { id };
+    },
+    delete: (id) => call('DELETE', textUrl(id))
+  };
+  const user = { id: () => 'me', canEdit: () => true, can: () => true };
+  SYNC.client = {
+    use: (name) => Promise.resolve({ db, user, assets }[name] || null),
+    async text(id) {
+      const v = await call('GET', textUrl(id));
+      if (!v || typeof v.state !== 'string') throw new Error('Không thấy nội dung sách trên Firebase. Hãy thêm lại file.');
+      let t = v.state;
+      for (let i = 1; v.more && typeof v.more['p' + i] === 'string'; i++) t += v.more['p' + i];
+      return t;
+    }
+  };
+})();
+
+</script>
+<script>
 /* app.js: thư viện, trang sách, trình đọc, ôn tập, thêm sách, đồng bộ.
    Chạy sau md.js. Không dùng thư viện ngoài, không dùng AI. */
 (function () {
@@ -1596,6 +1810,7 @@ body.paged:not(.bars-on) .rbot{transform:translateY(100%)}
     if (S.pending && map[S.pending.id]) { S.pending = null; route(); }
   }
   // bản một file (github/index.html) nhúng sẵn danh mục và nội dung sách vào trang, không cần tải thêm file
+  const SYNC = window.EBOOK_SYNC || null; // có trong bản GitHub: đồng bộ qua Firebase bằng mã (dong-bo.js)
   const EMBED = window.EBOOK_DATA && Array.isArray(window.EBOOK_DATA.library) ? window.EBOOK_DATA : null;
   function loadLibrary() {
     if (EMBED) { S.builtin = EMBED.library; return Promise.resolve(); }
@@ -1618,10 +1833,12 @@ body.paged:not(.bars-on) .rbot{transform:translateY(100%)}
     return IDB.get('t:' + m.id).then((rec) => {
       if (rec && rec.text && (!m.sha || rec.sha === m.sha)) return rec.text;
       if (m.asset) {
-        return fetch('/_blob/' + m.asset).then((r) => {
-          if (!r.ok) throw new Error('Không tải được file sách (mã ' + r.status + ')');
-          return r.text();
-        }).then((t) => { IDB.put('t:' + m.id, { sha: m.sha, text: t }); return t; });
+        const dl = SYNC ? (SYNC.client ? SYNC.client.text(m.asset) : Promise.reject(new Error('Chưa bật đồng bộ trên máy này.')))
+          : fetch('/_blob/' + m.asset).then((r) => {
+            if (!r.ok) throw new Error('Không tải được file sách (mã ' + r.status + ')');
+            return r.text();
+          });
+        return dl.then((t) => { IDB.put('t:' + m.id, { sha: m.sha, text: t }); return t; });
       }
       if (rec && rec.text) return rec.text;
       throw new Error('Không còn nội dung sách trên máy này. Hãy thêm lại file.');
@@ -1666,7 +1883,10 @@ body.paged:not(.bars-on) .rbot{transform:translateY(100%)}
   }
   let routed = null;
   function route() {
+    const lk = SYNC ? SYNC.fromLink(location.hash) : '';
+    if (lk) { try { history.replaceState({ eb: 0 }, '', '#'); } catch (e) { location.hash = ''; } }
     routed = location.hash;
+    if (lk) { showLib(); joinByLink(lk); return; }
     const m = /^#(b|r)-([a-z0-9-]{1,80})$/.exec(location.hash);
     if (m && m[1] === 'r') return showReader(m[2]);
     if (m && m[1] === 'b') return showBook(m[2]);
@@ -2613,7 +2833,7 @@ body.paged:not(.bars-on) .rbot{transform:translateY(100%)}
     }
     const name = lastId && S.byId[lastId] ? S.byId[lastId].title : lastId;
     // lỗi tải lên phải còn thấy được: thông báo cuối cùng nói rõ sách chỉ nằm trên máy này
-    if (upFail.n) toast((added === 1 ? 'Đã thêm “' + name + '”' : 'Đã thêm ' + added + ' cuốn') + ' nhưng ' + (upFail.n > 1 ? upFail.n + ' cuốn ' : '') + 'chưa tải lên thư viện chung được (' + upFail.msg + '), nên chỉ nằm trên máy này. Thêm lại file sau để tải lên.', added === 1 ? 'Mở' : '', added === 1 ? () => go('#b-' + lastId) : null, 12000);
+    if (upFail.n) toast((added === 1 ? 'Đã thêm “' + name + '”' : 'Đã thêm ' + added + ' cuốn') + ' nhưng ' + (upFail.n > 1 ? upFail.n + ' cuốn ' : '') + (SYNC ? 'chưa gửi lên được (' + upFail.msg + '). Sách đang ở trên máy này và sẽ tự gửi lên khi có mạng.' : 'chưa tải lên thư viện chung được (' + upFail.msg + '), nên chỉ nằm trên máy này. Thêm lại file sau để tải lên.'), added === 1 ? 'Mở' : '', added === 1 ? () => go('#b-' + lastId) : null, 12000);
     else if (files.length > md.length) toast('Đã bỏ qua ' + (files.length - md.length) + ' file không phải .md.');
     else if (added > 1) toast('Đã thêm ' + added + ' cuốn vào thư viện.');
     else if (added === 1 && lastId) toast('Đã thêm “' + name + '”.', 'Mở', () => go('#b-' + lastId));
@@ -2645,21 +2865,12 @@ body.paged:not(.bars-on) .rbot{transform:translateY(100%)}
     if (Cloud.db || Cloud.maybe) await waitCloud(6000);
     if (Cloud.assets && Cloud.db && Cloud.conf.books && Cloud.canEdit !== false) {
       try {
-        const up = await Cloud.assets.upload(new Blob([text], { type: 'text/markdown' }), { type: 'text/markdown' });
-        const prev = S.reg[id];
-        const doc = Object.assign({}, meta, { asset: up.id, ts: Date.now() });
-        if (prev && prev.ov) doc.ov = prev.ov;
-        await Cloud.db.doc('books/' + id).set(doc);
-        S.reg = Object.assign({}, S.reg, cleanReg({ [id]: doc }));
-        LS.set('reg', S.reg);
-        if (prev && prev.asset && prev.asset !== up.id) Cloud.assets.delete(prev.asset).catch(() => {});
-        S.local = S.local.filter((x) => x.id !== id);
-        LS.set('imports', S.local);
-        rebuildLib();
+        await putCloudBook(meta, text);
         refreshNow();
         return id;
       } catch (e) {
         upFail.n++; upFail.msg = errMsg(e);
+        if (SYNC) pushLater();
         toast('Chưa tải lên được (' + upFail.msg + '). Sách được lưu tạm trên máy này.');
       }
     }
@@ -2668,6 +2879,19 @@ body.paged:not(.bars-on) .rbot{transform:translateY(100%)}
     rebuildLib();
     refreshNow();
     return id;
+  }
+  async function putCloudBook(meta, text) {
+    const id = meta.id, up = await Cloud.assets.upload(new Blob([text], { type: 'text/markdown' }), { type: 'text/markdown' });
+    const prev = S.reg[id];
+    const doc = Object.assign({}, meta, { asset: up.id, ts: Date.now() });
+    if (prev && prev.ov) doc.ov = prev.ov;
+    await Cloud.db.doc('books/' + id).set(doc);
+    S.reg = Object.assign({}, S.reg, cleanReg({ [id]: doc }));
+    LS.set('reg', S.reg);
+    if (prev && prev.asset && prev.asset !== up.id) Cloud.assets.delete(prev.asset).catch(() => {});
+    S.local = S.local.filter((x) => x.id !== id);
+    LS.set('imports', S.local);
+    rebuildLib();
   }
   function waitCloud(ms) {
     return new Promise((res) => {
@@ -2741,14 +2965,32 @@ body.paged:not(.bars-on) .rbot{transform:translateY(100%)}
     ro: 'Bạn đang có quyền xem: tiến độ đọc chỉ lưu trên máy này.',
     err: 'Không dùng được bộ nhớ đám mây lúc này. Tiến độ vẫn lưu trên máy này.'
   };
+  if (SYNC) {
+    Object.assign(SYNC_MSG, {
+      none: 'Chưa bật đồng bộ: sách thêm vào và chỗ đang đọc chỉ nằm trên máy này.',
+      wait: 'Đang kết nối Firebase…',
+      ok: 'Đã bật đồng bộ: sách, chỗ đang đọc, thẻ ôn và cài đặt giống nhau trên mọi máy dùng chung mã.',
+      slow: 'Chưa kết nối được Firebase. Mọi thay đổi vẫn lưu trên máy này và sẽ tự gửi khi có mạng.',
+      offline: 'Mất kết nối. Mọi thay đổi vẫn lưu trên máy này và sẽ tự gửi khi có mạng.',
+      err: 'Firebase từ chối truy cập. Quy tắc bảo mật của database có thể đã bị đổi.',
+      wrong: 'Mã này đang được app khác dùng. Hãy tắt đồng bộ rồi tạo mã mới cho thư viện.',
+      send: 'Đang gửi sách từ máy này lên…'
+    });
+  }
   function setSync(st) {
     Cloud.status = st;
     const el = $('syncNote');
     if (el) el.textContent = SYNC_MSG[st] || '';
+    if (!SYNC) return;
+    if (el && st === 'none') el.insertAdjacentHTML('beforeend', ' <button class="lnk" type="button" data-act="sync">Bật đồng bộ</button>');
+    const b = $('syncBtn'), l = $('syLine');
+    if (b) { b.dataset.st = st; b.setAttribute('aria-label', 'Đồng bộ giữa các máy. ' + (SYNC_MSG[st] || '')); }
+    if (l) { l.textContent = SYNC_MSG[st] || ''; l.parentNode.dataset.st = st; }
   }
   const fromCache = (snap) => !!(snap && snap.metadata && snap.metadata.fromCache);
   function initCloud() {
-    const C = window.claude;
+    const C = SYNC ? SYNC.client : window.claude;
+    if (SYNC) SYNC.onStatus = onSyncStatus;
     if (!C || typeof C.use !== 'function') { setSync('none'); return; }
     Cloud.maybe = true;
     setSync('wait');
@@ -2786,6 +3028,133 @@ body.paged:not(.bars-on) .rbot{transform:translateY(100%)}
     }).catch(() => { clearTimeout(timer); setSync('err'); giveUp(); });
     C.use('assets').then((a) => { Cloud.assets = a || null; Cloud.assetsReady = true; }, () => { Cloud.assetsReady = true; });
   }
+  // ---------- đồng bộ bằng mã (chỉ bản GitHub) ----------
+  function onSyncStatus(st) {
+    if (st !== 'ok') {
+      if (st === 'denied' || st === 'wrong') { Cloud.off = true; Cloud.maybe = false; }
+      setSync(st === 'denied' ? 'err' : st);
+      return;
+    }
+    setSync('ok');
+    // vừa nối được (lần đầu hoặc sau khi mất mạng): gửi nốt những gì máy này có mới hơn
+    Object.keys(Cloud.W).forEach((k) => { Cloud.W[k].tries = 0; });
+    if (Cloud.conf.progress) pushNewer('progress');
+    if (Cloud.conf.srs) pushNewer('srs');
+    if (Cloud.conf.settings && S.set.ts > num(Cloud.rem.setTs)) Cloud.saveSettings();
+    pushLocal();
+  }
+  let pushing = false, pushT = 0;
+  function pushLater() { clearTimeout(pushT); pushT = setTimeout(pushLocal, 30000); }
+  async function pushLocal() {
+    clearTimeout(pushT);
+    if (pushing || !Cloud.db || !Cloud.assets || !Cloud.conf.books) return;
+    const ovs = Object.keys(S.ov).filter((id) => isId(id) && S.ov[id] && (S.ov[id].topic || S.ov[id].type));
+    if (!S.local.length && !ovs.length) return;
+    pushing = true;
+    let n = 0;
+    try {
+      if (S.local.length) setSync('send');
+      for (const m of S.local.slice()) {
+        const r = S.reg[m.id];
+        // trên mây đã có đúng bản này, hoặc có bản được thêm sau: dùng bản trên mây
+        if (r && r.asset && (r.sha === m.sha || r.added > num(m.added))) {
+          S.local = S.local.filter((x) => x.id !== m.id);
+          LS.set('imports', S.local);
+          continue;
+        }
+        const rec = await IDB.get('t:' + m.id);
+        if (!rec || !rec.text) continue;
+        await putCloudBook(m, rec.text);
+        n++;
+      }
+      for (const id of ovs) {
+        const d = Object.assign({}, S.reg[id] || { id });
+        if (!d.ov || (!d.ov.topic && !d.ov.type)) {
+          d.ov = S.ov[id];
+          d.ts = Date.now();
+          await Cloud.db.doc('books/' + id).set(d);
+          S.reg = Object.assign({}, S.reg, cleanReg({ [id]: d }));
+        }
+        delete S.ov[id];
+      }
+      LS.set('ov', S.ov);
+      LS.set('reg', S.reg);
+      setSync('ok');
+      if (n) toast('Đã gửi ' + n + ' cuốn từ máy này lên. Máy khác dùng chung mã sẽ thấy ngay.');
+    } catch (e) {
+      setSync('offline'); // lần nối lại sau sẽ gửi tiếp
+      toast('Chưa gửi được sách lên: ' + errMsg(e) + '. App sẽ tự thử lại.', '', null, 6000);
+      pushLater();
+    }
+    pushing = false;
+    rebuildLib();
+    refreshNow();
+  }
+  function switchCode(code) {
+    if (!SYNC.save(code)) { toast('Trình duyệt đang chặn lưu dữ liệu nên chưa bật được. Hãy tắt chế độ ẩn danh rồi thử lại.', '', null, 7000); return; }
+    LS.del('reg'); // danh mục trên mây của mã cũ; mã mới sẽ tải lại danh mục của nó
+    location.reload();
+  }
+  ACT.sync = () => {
+    if (!SYNC) return;
+    if (!SYNC.code) {
+      const n = S.local.length;
+      openOv('', 'Đồng bộ giữa các máy', '<div class="sy"><p>Thêm sách trên máy tính, mở điện thoại là thấy. Chỗ đang đọc và thẻ ôn cũng đi theo.</p>' +
+        (n ? '<p>' + n + ' cuốn bạn đã thêm trên máy này sẽ được gửi lên ngay khi bật.</p>' : '') +
+        '<button class="btn pri" type="button" data-act="sync-new">Tạo mã và bật đồng bộ</button>' +
+        '<h3>Đã bật ở máy khác?</h3><p>Dán mã hoặc link đồng bộ của máy đó vào đây.</p>' +
+        '<label class="field"><input id="syCode" type="text" placeholder="ebook-…" aria-label="Mã đồng bộ" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>' +
+        '<button class="btn" type="button" data-act="sync-join">Dùng mã này</button></div>');
+      return;
+    }
+    openOv('', 'Đồng bộ giữa các máy', '<div class="sy"><p class="sy-st" data-st="' + esc(Cloud.status) + '"><i></i><span id="syLine">' + esc(SYNC_MSG[Cloud.status] || '') + '</span></p>' +
+      '<h3>Mở trên điện thoại</h3><p>Chép link này, gửi cho chính bạn (Ghi chú, Zalo…), mở trên điện thoại rồi bấm “Bật đồng bộ”.</p>' +
+      '<button class="btn pri" type="button" data-act="sync-link">Chép link cho máy khác</button>' +
+      '<h3>Mã đồng bộ</h3><p class="sy-code"><code id="syShow">' + esc(maskCode()) + '</code></p>' +
+      '<div class="sy-row"><button class="btn" type="button" data-act="sync-show">Hiện mã</button><button class="btn" type="button" data-act="sync-copy">Chép mã</button></div>' +
+      '<p class="note">Giữ link và mã như mật khẩu: ai có là xem, thêm và xoá được sách của bạn. Hãy lưu mã vào Ghi chú để dùng khi đổi máy hoặc lỡ xoá dữ liệu trình duyệt.</p>' +
+      '<p class="note">Nếu mở app từ biểu tượng trên màn hình chính iPhone mà chưa thấy sách, bấm nút đám mây ở đó và dán mã vào.</p>' +
+      '<button class="btn ghost danger" type="button" data-act="sync-off">Tắt trên máy này</button></div>');
+  };
+  const maskCode = () => SYNC.code.slice(0, 6) + '••••-••••-••••-' + SYNC.code.slice(-4);
+  ACT['sync-new'] = () => { LS.set('syncNew', 1); switchCode(SYNC.newCode()); };
+  ACT['sync-join'] = () => {
+    const c = SYNC.clean($('syCode') && $('syCode').value);
+    if (!SYNC.valid(c)) { toast('Mã chưa đúng. Mã của thư viện bắt đầu bằng “ebook-”, hãy chép lại nguyên vẹn từ máy kia.', '', null, 6000); return; }
+    switchCode(c);
+  };
+  async function joinByLink(c) {
+    if (!SYNC.valid(c)) { toast('Link đồng bộ bị thiếu hoặc sai. Hãy chép lại từ máy kia.', '', null, 6000); return; }
+    if (c === SYNC.code) { toast('Máy này đã bật đồng bộ với mã đó rồi.'); return; }
+    const ok = await confirmDlg(SYNC.code ? 'Đổi sang mã đồng bộ khác?' : 'Bật đồng bộ trên máy này?', SYNC.code
+      ? 'Máy này đang đồng bộ với một mã khác. Nếu đổi, sách của mã cũ sẽ ẩn khỏi máy này nhưng vẫn còn trên mây. Chỉ đổi nếu link này là của bạn.'
+      : 'Sách và chỗ đang đọc trên máy này sẽ dùng chung với máy đã gửi link. Chỉ bật nếu link này là của bạn.', SYNC.code ? 'Đổi mã' : 'Bật đồng bộ');
+    if (ok) switchCode(c);
+  }
+  ACT['sync-show'] = (el) => {
+    const c = $('syShow'), on = c.textContent === SYNC.code;
+    c.textContent = on ? maskCode() : SYNC.code;
+    el.textContent = on ? 'Hiện mã' : 'Ẩn mã';
+  };
+  function copyText(t, msg) {
+    const old = () => {
+      const a = document.createElement('textarea');
+      a.value = t; a.style.cssText = 'position:fixed;top:0;opacity:0';
+      document.body.appendChild(a); a.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { /* bỏ qua */ }
+      a.remove();
+      toast(ok ? msg : 'Trình duyệt không cho chép. Hãy bấm “Hiện mã” rồi tự chép.');
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(() => toast(msg), old); else old();
+  }
+  ACT['sync-link'] = () => copyText(SYNC.link(), 'Đã chép link. Mở link này trên điện thoại.');
+  ACT['sync-copy'] = () => copyText(SYNC.code, 'Đã chép mã đồng bộ.');
+  ACT['sync-off'] = async () => {
+    const ok = await confirmDlg('Tắt đồng bộ trên máy này?', 'Sách đã đồng bộ sẽ ẩn khỏi máy này nhưng vẫn còn trên mây và trên các máy khác. Nhập lại mã là có lại, nên hãy chắc là bạn đã lưu mã.', 'Tắt đồng bộ', true);
+    if (ok) switchCode('');
+  };
+
   function subscribePrivate(db, uid) {
     const base = 'data/users/' + uid;
     Cloud.base = base;
@@ -2805,6 +3174,7 @@ body.paged:not(.bars-on) .rbot{transform:translateY(100%)}
       }, onErr);
       db.doc(base + '/settings').onSnapshot((snap) => {
         const x = snap.exists ? snap.data() : null;
+        Cloud.rem.setTs = x ? num(x.ts) : 0;
         if (x && num(x.ts) > S.set.ts) adoptSettings(x);
         if (!fromCache(snap) && !Cloud.conf.settings) {
           Cloud.conf.settings = true;
@@ -3050,6 +3420,7 @@ body.paged:not(.bars-on) .rbot{transform:translateY(100%)}
         }
       }
       route();
+      if (SYNC && SYNC.code && LS.get('syncNew', 0)) { LS.del('syncNew'); ACT.sync(); } // vừa tạo mã: đưa luôn link cho điện thoại
     });
     initCloud();
   }
