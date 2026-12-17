@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Thư viện ebook</title>
+<meta name="claude:search" content="Thư viện ebook để đọc và học trên điện thoại: gom các file Markdown thành từng cuốn sách riêng, tự xếp theo chủ đề và loại tài liệu. Người đọc mở sách, đọc từng phần ngắn, tự lưu chỗ đang đọc, xem mục lục, tìm kiếm, chỉnh cỡ chữ, chọn cuộn hoặc lật trang và ôn lại bằng thẻ ghi nhớ. Giao diện giống ứng dụng đọc sách kiểu Kindle hay Apple Books, bìa sách màu phẳng, chữ Literata.">
+<meta name="theme-color" content="#ffffff">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Literata:ital,opsz,wght@0,7..72,400..700;1,7..72,400..600&display=swap">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></symbol>
+    <symbol id="i-cards" viewBox="0 0 24 24"><rect x="3.5" y="7" width="13" height="13" rx="2"/><path d="M8 4h10.5a2 2 0 012 2v10.5"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/></symbol>
+    <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18h10.5a4 4 0 00.6-7.95A6 6 0 006.3 9.2 4.5 4.5 0 007 18z"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M5 4.5h9.5A3.5 3.5 0 0118 8v11.5H8.5A3.5 3.5 0 015 16z"/><path d="M5 16a3.5 3.5 0 013.5-3.5H18"/></symbol>
+  </defs>
+</svg>
+
+<div id="app">
+  <!-- THƯ VIỆN -->
+  <section id="v-lib" class="view">
+    <header class="lhead">
+      <div class="lhead-t">
+        <h1>Thư viện</h1>
+        <p id="libCount" class="sub">Đang mở thư viện…</p>
+      </div>
+      <div class="lact">
+        <button class="ib" type="button" data-act="lib-search" aria-label="Tìm sách"><svg><use href="#i-search"/></svg></button>
+        <button class="btn pri addb" type="button" data-act="import" aria-label="Thêm sách"><svg><use href="#i-plus"/></svg><span>Thêm sách</span></button>
+        <claude-share></claude-share>
+      </div>
+    </header>
+    <div id="libSearch" class="lsearch" hidden>
+      <label class="field"><svg><use href="#i-search"/></svg><input id="qLib" type="search" placeholder="Tìm theo tên sách, chủ đề hoặc loại" autocomplete="off" enterkeyhint="search"></label>
+    </div>
+    <div id="cloudNote"></div>
+    <div id="hero"></div>
+    <div id="due"></div>
+    <div class="chips scroll" id="chipsTopic" aria-label="Lọc theo chủ đề"></div>
+    <div class="chips scroll" id="chipsType" aria-label="Lọc theo loại tài liệu"></div>
+    <div id="shelves"></div>
+    <div class="drop" id="drop">
+      <svg><use href="#i-book"/></svg>
+      <p><b>Thêm sách mới:</b> bấm nút <b>+</b> (Thêm sách) rồi chọn một hoặc nhiều file <b>.md</b>, hoặc kéo thả file vào đây. Công cụ tự chuyển file thành ebook và tự xếp vào kệ theo chủ đề. Không dùng AI.</p>
+    </div>
+    <p class="foot" id="syncNote">Tiến độ đọc được lưu trên thiết bị này.</p>
+    <input type="file" id="fileIn" multiple hidden>
+  </section>
+
+  <!-- TRANG SÁCH -->
+  <section id="v-book" class="view" hidden>
+    <header class="bhead">
+      <button class="ib" type="button" data-act="go-lib" aria-label="Về thư viện"><svg><use href="#i-back"/></svg></button>
+      <span>Thư viện</span>
+    </header>
+    <div id="bookBody"><p class="loading">Đang mở sách…</p></div>
+  </section>
+
+  <!-- TRÌNH ĐỌC -->
+  <section id="v-read" class="view" hidden>
+    <header class="rbar" id="rtop">
+      <button class="ib" type="button" data-act="close-reader" aria-label="Về trang sách"><svg><use href="#i-back"/></svg></button>
+      <button class="rt" type="button" data-act="toc" aria-label="Mở mục lục">
+        <span class="rt-b" id="rtBook"></span>
+        <span class="rt-u" id="rtUnit"></span>
+      </button>
+      <span class="rpct" id="rtPct">0%</span>
+      <div class="rprog" aria-hidden="true"><i id="rProg"></i></div>
+    </header>
+    <main id="rview">
+      <article id="rc" class="rc" aria-live="off"></article>
+      <div id="pageNo" class="pageno" aria-hidden="true"></div>
+    </main>
+    <nav class="rbot" id="rbot" aria-label="Công cụ đọc">
+      <button type="button" data-act="toc"><svg><use href="#i-list"/></svg><span>Mục lục</span></button>
+      <button type="button" data-act="search"><svg><use href="#i-search"/></svg><span>Tìm</span></button>
+      <button type="button" data-act="cards"><svg><use href="#i-cards"/></svg><span>Ôn tập</span></button>
+      <button type="button" data-act="settings"><b class="aa">Aa</b><span>Hiển thị</span></button>
+    </nav>
+  </section>
+</div>
+
+<!-- LỚP PHỦ: mục lục, tìm kiếm, cài đặt, nguồn, bảng, thẻ ôn -->
+<div id="ov" class="ov" hidden>
+  <div class="ov-bg" data-act="close-ov"></div>
+  <div class="ov-p" id="ovp" role="dialog" aria-modal="true" aria-labelledby="ovTitle"></div>
+</div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+<div id="err" class="err" hidden>Có lỗi khi hiển thị. Hãy tải lại trang.</div>
+
+<script src="md.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
