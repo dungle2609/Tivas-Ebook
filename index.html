@@ -4,12 +4,420 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Thư viện ebook</title>
-<meta name="claude:search" content="Thư viện ebook để đọc và học trên điện thoại: gom các file Markdown thành từng cuốn sách riêng, tự xếp theo chủ đề và loại tài liệu. Người đọc mở sách, đọc từng phần ngắn, tự lưu chỗ đang đọc, xem mục lục, tìm kiếm, chỉnh cỡ chữ, chọn cuộn hoặc lật trang và ôn lại bằng thẻ ghi nhớ. Giao diện giống ứng dụng đọc sách kiểu Kindle hay Apple Books, bìa sách màu phẳng, chữ Literata.">
+<meta name="description" content="Thư viện ebook để đọc và học trên điện thoại: gom các file Markdown thành từng cuốn sách riêng, tự xếp theo chủ đề và loại tài liệu. Người đọc mở sách, đọc từng phần ngắn, tự lưu chỗ đang đọc, xem mục lục, tìm kiếm, chỉnh cỡ chữ, chọn cuộn hoặc lật trang và ôn lại bằng thẻ ghi nhớ. Giao diện giống ứng dụng đọc sách kiểu Kindle hay Apple Books, bìa sách màu phẳng, chữ Literata.">
 <meta name="theme-color" content="#ffffff">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Literata:ital,opsz,wght@0,7..72,400..700;1,7..72,400..600&display=swap">
-<link rel="stylesheet" href="app.css">
+<style>
+/* ===== Thư viện ebook: giao diện ===== */
+:root{
+  color-scheme:light;
+  --bg:#ffffff;--ink:#10131a;--mute:#555d6b;--soft:#8a919d;--line:#e3e6ea;--panel:#f4f5f7;--card:#ffffff;
+  --acc:#c1121f;--acc-bg:#fbeaeb;--sup:#0b4f8a;--sup-bg:#e8f0f8;--mark:#ffe58a;--shadow:0 1px 2px rgba(16,19,26,.06),0 4px 14px rgba(16,19,26,.06);
+  --fs:18px;--lh:1.65;--ff:'Literata',Georgia,'Times New Roman',serif;
+  --ui:'Be Vietnam Pro',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px);
+  --top:52px;--bot:58px;--measure:38em;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme=light]){color-scheme:dark;--bg:#0f1217;--ink:#e7e9ec;--mute:#a3abb7;--soft:#78818e;--line:#272c35;--panel:#171b22;--card:#151920;--acc:#f0525c;--acc-bg:#2a1518;--sup:#7db3ec;--sup-bg:#16263a;--mark:#5c4a12;--shadow:none}
+}
+:root[data-theme=dark],:root[data-rt=dark]{color-scheme:dark;--bg:#0f1217;--ink:#e7e9ec;--mute:#a3abb7;--soft:#78818e;--line:#272c35;--panel:#171b22;--card:#151920;--acc:#f0525c;--acc-bg:#2a1518;--sup:#7db3ec;--sup-bg:#16263a;--mark:#5c4a12;--shadow:none}
+:root[data-rt=light]{color-scheme:light;--bg:#ffffff;--ink:#10131a;--mute:#555d6b;--soft:#8a919d;--line:#e3e6ea;--panel:#f4f5f7;--card:#ffffff;--acc:#c1121f;--acc-bg:#fbeaeb;--sup:#0b4f8a;--sup-bg:#e8f0f8;--mark:#ffe58a;--shadow:0 1px 2px rgba(16,19,26,.06),0 4px 14px rgba(16,19,26,.06)}
+:root[data-rt=sepia]{color-scheme:light;--bg:#f5eedf;--ink:#2c251b;--mute:#6b604f;--soft:#968a76;--line:#e2d7c1;--panel:#ede3cf;--card:#f9f4e9;--acc:#a8151d;--acc-bg:#f1dcd2;--sup:#174f7f;--sup-bg:#e4e3d8;--mark:#f2d77c;--shadow:none}
+
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--ui);overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--sup);outline-offset:2px;border-radius:6px}
+input{font:inherit;font-size:16px;color:inherit}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+[hidden]{display:none!important}
+.view{min-height:100vh}
+.scroll{overflow-x:auto;scrollbar-width:none}.scroll::-webkit-scrollbar{display:none}
+.ib{width:44px;height:44px;display:inline-grid;place-items:center;border-radius:12px;color:var(--ink)}
+.ib:active{background:var(--panel)}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:12px;font-weight:600;font-size:15px;border:1px solid var(--line);background:var(--card);white-space:nowrap}
+.btn svg{width:20px;height:20px}
+a.btn{text-decoration:none;color:inherit}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.acc{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.ghost{border-color:transparent;background:var(--panel)}
+.btn.danger{color:var(--acc)}
+.btn:disabled{opacity:.45;cursor:default}
+.sub{margin:2px 0 0;color:var(--mute);font-size:14px}
+.loading{padding:40px 20px;color:var(--mute);text-align:center}
+
+/* ----- Thư viện ----- */
+#v-lib{max-width:1240px;margin:0 auto;padding:calc(var(--sat) + 8px) 16px calc(var(--sab) + 40px)}
+.lhead{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;padding:14px 0 10px;flex-wrap:wrap}
+.lhead h1{font:600 clamp(26px,7.6vw,34px)/1.05 var(--ff);font-variation-settings:'opsz' 60;margin:0;letter-spacing:-.01em;white-space:nowrap}
+.lhead>div:first-child{min-width:0}
+.lact{display:flex;align-items:center;gap:6px;margin-left:auto}
+.lact>*{flex:none}
+.chips:empty,#due:empty,#cloudNote:empty,#hero:empty{display:none}
+.cnote{display:flex;align-items:flex-start;gap:12px;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:12px 6px 12px 14px;margin:2px 0 14px}
+.cnote>svg{width:22px;height:22px;flex:none;color:var(--acc);margin-top:2px}
+.cnote b{display:block;font-size:15px}
+.cnote span{display:block;color:var(--mute);font-size:13.5px;line-height:1.5;margin-top:2px}
+.cnote .ib{flex:none;margin:-8px 0 -8px auto;color:var(--soft)}
+@media (max-width:560px){
+  .lact{gap:2px}
+  .lact .addb{width:44px;padding:0;justify-content:center}
+  .lact .addb span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+}
+.lsearch{margin:4px 0 12px}
+.field{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:0 12px;min-height:46px}
+.field svg{color:var(--soft);width:20px;height:20px}
+.field input{flex:1;border:0;background:transparent;outline:none;min-height:44px}
+
+.hero{text-decoration:none;display:grid;grid-template-columns:minmax(0,1fr);gap:0;border-radius:18px;overflow:hidden;background:var(--c,#0b4f8a);color:#fff;margin:6px 0 18px;text-align:left;width:100%}
+.hero-in{padding:20px 20px 18px;display:flex;flex-direction:column;gap:10px;min-height:min(46vh,340px);justify-content:space-between}
+.hero-k{display:block;font-size:13px;font-weight:600;opacity:.85}
+.hero-t{display:block;font:600 clamp(26px,6.6vw,40px)/1.08 var(--ff);font-variation-settings:'opsz' 60;margin:0;color:#fff}
+.hero-u{font-size:15px;opacity:.92;margin:0}
+.hero-snip{font:italic 400 15px/1.5 var(--ff);opacity:.85;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hero-bar{height:6px;border-radius:6px;background:rgba(255,255,255,.28);overflow:hidden}
+.hero-bar i{display:block;height:100%;background:#fff;border-radius:6px}
+.hero-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.hero-meta{font-size:14px;opacity:.9}
+.hero .btn{background:#fff;color:#111;border-color:#fff}
+@media (min-width:820px){.hero{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}.hero-art{display:block}}
+.hero-art{display:none;background:rgba(0,0,0,.12);position:relative}
+.hero-art .bigcover{position:absolute;inset:28px 40px;border-radius:8px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.35);padding:22px;display:flex;flex-direction:column;justify-content:space-between}
+.hero-art .bigcover b{font:600 22px/1.15 var(--ff)}
+.hero-art .bigcover span{font-size:13px;opacity:.85}
+
+.due{display:flex;align-items:center;gap:12px;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:12px 14px;margin:0 0 16px;width:100%;text-align:left}
+.due svg{color:var(--acc)}
+.due b{display:block;font-size:15px}
+.due span{display:block;color:var(--mute);font-size:13px}
+.due .go{margin-left:auto;color:var(--soft)}
+
+.chips{display:flex;gap:8px;padding:2px 0 10px;margin:0 -16px;padding-inline:16px}
+.chip{flex:none;min-height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:14px;font-weight:500;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
+.chip em{font-style:normal;color:var(--soft);font-size:12px}
+.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.chip[aria-pressed=true] em{color:inherit;opacity:.7}
+
+.shelf{margin:14px 0 26px}
+.shelf h2{font:600 21px/1.2 var(--ff);margin:0 0 12px;display:flex;align-items:baseline;gap:8px}
+.shelf h2 span{font:500 13px var(--ui);color:var(--soft)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(146px,1fr));gap:18px 14px}
+@media (min-width:700px){.grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:24px 20px}}
+.cover{text-decoration:none;color:inherit;display:flex;flex-direction:column;gap:8px;text-align:left;width:100%}
+.cv{position:relative;aspect-ratio:3/4;border-radius:6px 10px 10px 6px;background:var(--c,#0b4f8a);color:#fff;padding:14px 12px 16px 16px;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;box-shadow:var(--shadow)}
+.cv::before{content:'';position:absolute;left:0;top:0;bottom:0;width:6px;background:rgba(0,0,0,.18)}
+.cv-k{font-size:11.5px;font-weight:600;opacity:.85}
+.cv-t{font:600 17px/1.18 var(--ff);font-variation-settings:'opsz' 36;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.cv-f{display:flex;flex-direction:column;gap:6px}
+.cv-src{font-size:11px;opacity:.8;display:flex;align-items:center;gap:4px}
+.cv-src svg{width:14px;height:14px}
+.cv-bar{height:4px;border-radius:4px;background:rgba(255,255,255,.3);overflow:hidden}
+.cv-bar i{display:block;height:100%;background:#fff}
+.cv-m{font-size:13px;color:var(--mute);line-height:1.35}
+.cv-m b{color:var(--ink);font-weight:600}
+.drop{display:flex;gap:12px;align-items:flex-start;border:1.5px dashed var(--line);border-radius:14px;padding:16px;color:var(--mute);font-size:14px;margin-top:10px}
+.drop svg{color:var(--sup);margin-top:2px}
+.drop p{margin:0}
+.drop b{color:var(--ink)}
+.drop.over{border-color:var(--sup);background:var(--sup-bg)}
+.foot{color:var(--soft);font-size:13px;margin:16px 0 0;display:flex;gap:6px;align-items:center}
+.empty{padding:30px 0;color:var(--mute)}
+
+/* ----- Trang sách ----- */
+#v-book{max-width:880px;margin:0 auto;padding:calc(var(--sat) + 6px) 16px calc(var(--sab) + 40px)}
+.bhead{display:flex;align-items:center;gap:4px;height:52px;margin-left:-10px;color:var(--mute);font-size:15px}
+.binfo{display:grid;grid-template-columns:118px minmax(0,1fr);gap:18px;align-items:start;margin:6px 0 18px}
+@media (min-width:640px){.binfo{grid-template-columns:170px minmax(0,1fr);gap:28px}}
+.binfo .cv{box-shadow:var(--shadow)}
+.binfo .cv-t{font-size:15px;-webkit-line-clamp:7}
+.btitle{font:600 clamp(24px,5.2vw,36px)/1.1 var(--ff);font-variation-settings:'opsz' 60;margin:0 0 8px}
+.bby{font-size:13px;color:var(--mute);margin:8px 0 0}
+.bsub{color:var(--mute);margin:0 0 10px;font-size:15px}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{min-height:32px;padding:0 10px;border-radius:8px;background:var(--panel);font-size:13px;font-weight:500;display:inline-flex;align-items:center;gap:4px}
+.tag small{color:var(--soft);font-size:12px}
+.bstats{display:flex;flex-wrap:wrap;gap:6px 18px;margin:12px 0 0;color:var(--mute);font-size:14px}
+.bstats b{color:var(--ink);font-weight:600}
+.bact{display:flex;flex-wrap:wrap;gap:10px;margin:4px 0 16px}
+.bact .btn{flex:1 1 180px;justify-content:center}
+.bprog{margin:0 0 22px}
+.bprog .bar{height:6px;border-radius:6px;background:var(--panel);overflow:hidden}
+.bprog .bar i{display:block;height:100%;background:var(--acc)}
+.bprog p{margin:8px 0 0;color:var(--mute);font-size:14px}
+.sec-t{font:600 20px/1.2 var(--ff);margin:22px 0 10px}
+.bmore{display:flex;flex-wrap:wrap;gap:10px;margin:26px 0 0;padding-top:18px;border-top:1px solid var(--line)}
+.note{color:var(--mute);font-size:13px;margin:10px 0 0}
+
+/* ----- Mục lục (dùng chung trang sách và ngăn kéo) ----- */
+.toc{list-style:none;margin:0;padding:0}
+.toc>li{border-bottom:1px solid var(--line)}
+.toc details>summary{list-style:none;display:flex;align-items:center;gap:10px;min-height:52px;padding:6px 2px;cursor:pointer;font-weight:600}
+.toc details>summary::-webkit-details-marker{display:none}
+.toc details>summary::after{content:'';width:8px;height:8px;border-right:1.8px solid var(--soft);border-bottom:1.8px solid var(--soft);transform:rotate(45deg);margin:0 6px 4px auto;flex:none;transition:transform .15s}
+.toc details[open]>summary::after{transform:rotate(-135deg);margin-bottom:-2px}
+.toc summary .ct{flex:1}
+.toc summary small,.tu small{color:var(--soft);font-weight:500;font-size:12.5px;white-space:nowrap}
+.toc ol{list-style:none;margin:0 0 8px;padding:0}
+.tu{display:flex;align-items:center;gap:10px;width:100%;min-height:46px;padding:6px 2px;text-align:left;font-size:15px}
+.toc>li>.tu{font-weight:600;min-height:52px}
+.toc ol .tu{padding-left:12px}
+.tu .st{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;flex:none}
+.tu:not(.done) .st svg{visibility:hidden}
+.tu .st svg{width:13px;height:13px;stroke-width:2.6;color:#fff}
+.tu.done .st{background:var(--sup);border-color:var(--sup)}
+.tu.cur .st{border-color:var(--acc);box-shadow:inset 0 0 0 4px var(--bg);background:var(--acc)}
+.tu .tt{flex:1}
+.tu.cur .tt{color:var(--acc);font-weight:600}
+.th{display:block;width:100%;text-align:left;padding:8px 2px 8px 44px;font-size:14px;color:var(--mute);min-height:40px}
+.th.l2{padding-left:60px;font-size:13.5px}
+
+/* ----- Trình đọc ----- */
+body.reading{background:var(--bg)}
+.rbar{position:fixed;left:0;right:0;top:0;z-index:30;height:calc(var(--top) + var(--sat));padding:var(--sat) 6px 0;display:flex;align-items:center;gap:2px;background:var(--bg);border-bottom:1px solid var(--line);transition:transform .22s ease}
+.rt{flex:1;display:flex;flex-direction:column;align-items:flex-start;text-align:left;min-height:44px;justify-content:center;padding:0 4px;overflow:hidden}
+.rt-b{font-size:12px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.rt-u{font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.rpct{font-size:13px;color:var(--mute);padding:0 10px 0 6px;font-variant-numeric:tabular-nums}
+.rprog{position:absolute;left:0;right:0;bottom:-1px;height:2px;overflow:hidden}
+.rprog i{display:block;height:100%;background:var(--acc);transform-origin:0 50%;transform:scaleX(0)}
+.rbot{position:fixed;left:0;right:0;bottom:0;z-index:30;height:calc(var(--bot) + var(--sab));padding:0 4px var(--sab);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--bg);border-top:1px solid var(--line);transition:transform .22s ease}
+.rbot button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11.5px;color:var(--mute);min-height:44px}
+.rbot svg{width:22px;height:22px;color:var(--ink)}
+.rbot .aa{font:600 18px/22px var(--ff);color:var(--ink);height:22px}
+body.bars-off .rbar{transform:translateY(-100%)}
+body.bars-off .rbot{transform:translateY(100%)}
+@media (prefers-reduced-motion:reduce){.rbar,.rbot,.rc{transition:none!important}}
+
+.rc{max-width:var(--measure);margin:0 auto;padding:calc(var(--top) + var(--sat) + 18px) 20px calc(var(--bot) + var(--sab) + 30px);font-family:var(--ff);font-size:var(--fs);line-height:var(--lh);overflow-wrap:break-word;hyphens:manual}
+.rc.sans{font-family:var(--ui)}
+.rc p{margin:0 0 .85em}
+.rc h2,.rc h3,.rc h4,.rc h5,.rc h6{font-family:var(--ff);font-weight:600;line-height:1.22;margin:1.6em 0 .55em;scroll-margin-top:72px}
+.rc.sans h2,.rc.sans h3,.rc.sans h4,.rc.sans h5{font-family:var(--ui)}
+.rc h2{font-size:1.5em;font-variation-settings:'opsz' 48}
+.rc h3{font-size:1.24em;font-variation-settings:'opsz' 36}
+.rc h4{font-size:1.08em}
+.rc h5,.rc h6{font-size:1em}
+.rc .ut{font-size:1.62em;line-height:1.14;margin:.2em 0 .7em;font-variation-settings:'opsz' 60}
+.rc h3.ut,.rc h4.ut{font-size:1.45em}
+.chap-label{font:600 .74em/1.3 var(--ui);color:var(--acc);margin:0 0 .2em!important}
+.rc strong{font-weight:650}
+.rc a{color:var(--sup);text-decoration-thickness:1px;text-underline-offset:.16em}
+.rc ul,.rc ol{margin:0 0 .9em;padding-left:1.35em}
+.rc li{margin:.32em 0}
+.rc li>ul,.rc li>ol{margin:.3em 0 .2em}
+.rc ol.loose>li,.rc ul.loose>li{margin:.6em 0}
+.rc li::marker{color:var(--soft)}
+.rc ol>li::marker{font-family:var(--ui);font-weight:600;font-size:.88em}
+.rc code{font:.86em/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--panel);padding:.1em .35em;border-radius:5px;overflow-wrap:anywhere}
+.rc hr{border:0;border-top:1px solid var(--line);margin:1.8em 0}
+.rc blockquote{margin:1em 0;padding:.75em 1em;background:var(--panel);border-left:3px solid var(--line);border-radius:0 10px 10px 0}
+.rc blockquote p:last-child{margin-bottom:0}
+.rc del{color:var(--soft)}
+.rc img{max-width:100%;height:auto;border-radius:8px}
+.rc .img{display:inline-block;border:1px dashed var(--line);border-radius:6px;padding:0 .4em;font-size:.85em}
+a.ci,a.fn{display:inline-block;font:600 .6em/1.25 var(--ui);color:var(--sup);background:var(--sup-bg);border-radius:5px;padding:.22em .42em;margin:-.3em .05em;vertical-align:.22em;text-decoration:none;white-space:nowrap;letter-spacing:.01em}
+.rc.nocite .cw{display:none}
+.rc .src{font:.78em/1.5 var(--ui);color:var(--mute)}
+.rc .src a{color:var(--mute)}
+.co{margin:1em 0;padding:.75em 1em;border-left:3px solid var(--soft);background:var(--panel);border-radius:0 10px 10px 0}
+.co>strong:first-child,.co>p>strong:first-child{color:var(--ink)}
+.co-tip{border-color:var(--sup);background:var(--sup-bg)}
+.co-tip>strong:first-child{color:var(--sup)}
+.co-warn{border-color:var(--acc);background:var(--acc-bg)}
+.co-warn>strong:first-child{color:var(--acc)}
+.co-infer{background:transparent;border-left-style:dashed;color:var(--mute)}
+.co-goal{border-color:var(--ink)}
+.co-sum{border-color:var(--sup)}
+.co-sample{border-color:var(--soft);font-style:normal}
+.rc li.co{list-style:none;margin:.55em 0 .55em -1.35em;padding:.6em .9em}
+.rc li.co::marker{content:''}
+.rc li.src{font-size:.82em}
+.org{font:.84em/1.45 var(--ui);background:var(--panel);border-radius:12px;padding:.8em 1em .6em;margin:0 0 1.4em}
+.org p{margin:0 0 .3em!important;font-weight:600;color:var(--mute);font-size:.92em}
+.org ol{margin:0;padding-left:1.3em}
+.org li{margin:.25em 0}
+.org a{color:var(--ink);text-decoration:none}
+
+/* hội thoại (kịch bản) */
+.dlg{display:flex;flex-direction:column;gap:.5em;margin:1em 0 1.2em}
+.turn{margin:0!important;padding:.55em .85em .6em;border-radius:14px;background:var(--panel);max-width:92%;align-self:flex-start}
+.turn .who{display:block;font:600 .68em/1.3 var(--ui);color:var(--mute);margin-bottom:.15em}
+.turn.s0{align-self:flex-end;background:var(--sup-bg);border-bottom-right-radius:4px}
+.turn.s0 .who{color:var(--sup)}
+.turn.s1{border-bottom-left-radius:4px}
+.turn.s2{background:var(--acc-bg)}
+
+/* bảng */
+.tw{margin:1.1em 0 1.3em}
+.ts{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.rc table{border-collapse:collapse;width:100%;font:.8em/1.45 var(--ui)}
+.rc th,.rc td{border-bottom:1px solid var(--line);padding:.55em .6em;text-align:left;vertical-align:top}
+.rc th{font-weight:600;background:var(--panel)}
+.rc table.scroll{min-width:560px}
+.tx{display:inline-flex;align-items:center;gap:6px;margin-top:.5em;font:500 13px var(--ui);color:var(--sup);min-height:36px;padding:0 2px}
+.tx::before{content:'';width:14px;height:14px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7'/%3E%3C/svg%3E") center/contain no-repeat}
+@media (max-width:719px){
+  .rc table.stack,.rc table.stack tbody,.rc table.stack tr,.rc table.stack td{display:block;width:auto}
+  .rc table.stack thead{display:none}
+  .rc table.stack{font-size:.84em}
+  .rc table.stack tr{border:1px solid var(--line);border-radius:12px;padding:.65em .9em .55em;margin:0 0 .65em;background:var(--card);break-inside:avoid}
+  .rc table.stack td{border:0;padding:.22em 0}
+  .rc table.stack td::before{content:attr(data-l);display:block;font-size:.8em;font-weight:600;color:var(--soft);margin-bottom:.05em}
+  .rc table.stack td.tt{font:600 1.08em/1.35 var(--ff);padding:.1em 0 .35em}
+  .rc.sans table.stack td.tt{font-family:var(--ui)}
+  .rc table.stack td.tt::before,.rc table.stack td.tn::before{display:none}
+  .rc table.stack td.tn{float:right;font-size:.82em;color:var(--soft);margin-left:.6em}
+  .rc table.stack td:empty{display:none}
+}
+@media (min-width:720px){.tw-stack .tx{display:none}}
+.tpl{margin:1.1em 0;border:1.5px dashed var(--line);border-radius:12px;padding:.8em 1em}
+.tpl-h{font:600 .74em var(--ui);color:var(--soft);margin:0 0 .4em!important}
+.tpl ol{margin:0;padding-left:1.3em;font-size:.92em}
+.tpl li{padding-bottom:.35em;border-bottom:1px dotted var(--line)}
+
+/* khối mẫu văn bản / code */
+.code{margin:1em 0 1.2em;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.cb{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 6px 0 12px;background:var(--panel);font:500 12.5px var(--ui);color:var(--mute);min-height:40px}
+.cb button{min-height:36px;padding:0 10px;border-radius:8px;color:var(--sup);font-weight:600}
+.rc pre{margin:0;padding:.85em 1em;overflow-x:auto;font:.74em/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.rc pre code{background:none;padding:0;font:inherit}
+.rc pre.wrap{white-space:pre-wrap;overflow-wrap:anywhere}
+.refs{font:.8em/1.5 var(--ui);padding-left:0!important;list-style:none}
+.refs li{margin:.5em 0!important}
+.rk{display:inline-block;min-width:3.6em;font-weight:600;color:var(--sup)}
+.rd{color:var(--soft);font-size:.92em}
+
+/* cuối phần */
+.uend{margin:2.4em 0 0;padding-top:1.4em;border-top:1px solid var(--line);font-family:var(--ui);display:flex;flex-direction:column;gap:10px}
+.uend-k{font-size:13px;color:var(--mute);margin:0!important}
+.unext{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px 16px;border-radius:14px;background:var(--ink);color:var(--bg);min-height:64px}
+.unext span{display:flex;flex-direction:column;flex:1}
+.unext small{font-size:12.5px;opacity:.75}
+.unext b{font-size:16px;font-weight:600;line-height:1.3}
+.uquiz{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:12px 16px;border-radius:14px;border:1px solid var(--line);min-height:56px;font-size:15px}
+.uquiz svg{color:var(--acc)}
+.uquiz small{display:block;color:var(--mute);font-size:12.5px}
+.uprev{align-self:flex-start;color:var(--mute);font-size:14px;min-height:44px;display:inline-flex;align-items:center;gap:4px}
+.uprev svg{width:18px;height:18px}
+mark.flash{background:var(--mark);color:inherit;border-radius:3px;padding:0 .05em}
+.blink{animation:blink 1.6s ease-out 1}
+@keyframes blink{0%{background:var(--mark)}100%{background:transparent}}
+
+/* ----- Chế độ lật trang ----- */
+body.paged{overflow:hidden}
+body.paged #rview{position:fixed;top:0;bottom:0;left:0;right:0;margin:0 auto;width:var(--pw,100vw);overflow:hidden;touch-action:pan-y pinch-zoom}
+body.paged .rc{position:absolute;top:calc(var(--sat) + 22px);bottom:calc(var(--sab) + 34px);left:0;margin:0;max-width:none;padding:0 var(--pm,20px);column-gap:calc(var(--pm,20px) * 2);column-fill:auto;width:var(--pw,100vw);column-width:calc(var(--pw,100vw) - var(--pm,20px) * 2);transition:transform .26s ease;will-change:transform}
+body.paged .rc table.scroll{min-width:0}
+body.paged .rc pre{white-space:pre-wrap;overflow-wrap:anywhere}
+body.paged .uend{break-before:column}
+body.paged .rc h2,body.paged .rc h3,body.paged .rc h4{break-after:avoid}
+.pageno{display:none}
+body.paged .pageno{display:block;position:fixed;left:0;right:0;bottom:calc(var(--sab) + 8px);text-align:center;font:500 12px var(--ui);color:var(--soft);pointer-events:none}
+body.paged.bars-on .rbar,body.paged.bars-on .rbot{transform:none}
+body.paged:not(.bars-on) .rbar{transform:translateY(-100%)}
+body.paged:not(.bars-on) .rbot{transform:translateY(100%)}
+
+/* ----- Lớp phủ ----- */
+.ov{position:fixed;inset:0;z-index:50}
+.ov-bg{position:absolute;inset:0;background:rgba(10,12,16,.45)}
+.ov-p{position:absolute;left:0;right:0;bottom:0;max-height:88vh;background:var(--bg);border-radius:18px 18px 0 0;display:flex;flex-direction:column;overflow:hidden;padding-bottom:var(--sab);overscroll-behavior:contain}
+.ov.drawer .ov-p{top:0;bottom:0;right:auto;width:min(440px,90vw);max-height:none;border-radius:0 18px 18px 0;padding-top:var(--sat)}
+.ov.full .ov-p{top:0;max-height:none;border-radius:0;padding-top:var(--sat)}
+@media (min-width:760px){
+  .ov:not(.drawer):not(.full) .ov-p{left:50%;right:auto;bottom:auto;top:50%;transform:translate(-50%,-50%);width:min(560px,92vw);border-radius:18px;max-height:84vh}
+  .ov.full .ov-p{left:50%;right:auto;width:min(860px,100vw);transform:translateX(-50%)}
+}
+.ov-h{display:flex;align-items:center;gap:8px;padding:10px 8px 10px 18px;border-bottom:1px solid var(--line);flex:none}
+.ov-h h2{flex:1;margin:0;font:600 18px/1.25 var(--ff)}
+.ov-h h2 small{display:block;font:400 13px var(--ui);color:var(--mute)}
+.ov-b{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:12px 18px 20px}
+.ov-f{flex:none;border-top:1px solid var(--line);padding:10px 18px;display:flex;gap:10px}
+
+/* cài đặt */
+.set{display:flex;flex-direction:column;gap:18px}
+.set-r>p{margin:0 0 8px;font-size:13px;font-weight:600;color:var(--mute)}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{flex:1 1 0;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 10px;font-size:14px;font-weight:500;background:var(--card);white-space:nowrap}
+.seg button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.seg .th-auto{background:var(--card);color:var(--ink)}.seg .th-light{background:#fff;color:#10131a}.seg .th-sepia{background:#f5eedf;color:#2c251b}.seg .th-dark{background:#0f1217;color:#e7e9ec}
+.seg .th-auto[aria-pressed=true],.seg .th-light[aria-pressed=true],.seg .th-sepia[aria-pressed=true],.seg .th-dark[aria-pressed=true]{box-shadow:0 0 0 2px var(--acc);border-color:var(--acc);font-weight:600}
+.seg .th-auto[aria-pressed=true]{background:var(--card);color:var(--ink)}
+.seg .th-light[aria-pressed=true]{background:#fff;color:#10131a}.seg .th-sepia[aria-pressed=true]{background:#f5eedf;color:#2c251b}.seg .th-dark[aria-pressed=true]{background:#0f1217;color:#e7e9ec}
+.fsz{display:flex;align-items:center;gap:10px}
+.fsz button{width:52px;min-height:44px;border:1px solid var(--line);border-radius:12px;font-family:var(--ff);font-weight:600}
+.fsz output{flex:1;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;width:100%;text-align:left;font-size:15px}
+.sw i{width:46px;height:28px;border-radius:28px;background:var(--line);position:relative;flex:none;transition:background .15s}
+.sw i::after{content:'';position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .15s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.sw[aria-checked=true] i{background:var(--sup)}
+.sw[aria-checked=true] i::after{transform:translateX(18px)}
+.set small{display:block;color:var(--mute);font-size:12.5px;margin-top:6px;line-height:1.45}
+
+/* tìm kiếm */
+.sres{list-style:none;margin:0;padding:0}
+.sgrp{font:600 13px var(--ui);color:var(--acc);margin:16px 0 4px}
+.sr{display:block;width:100%;text-align:left;padding:10px 0;border-bottom:1px solid var(--line);font:15px/1.5 var(--ff);color:var(--ink)}
+.sr mark{background:var(--mark);color:inherit;border-radius:3px}
+.scount{color:var(--mute);font-size:13px;margin:8px 0 0}
+
+/* nguồn trích dẫn */
+.refpop{list-style:none;margin:0;padding:0}
+.refpop li{padding:12px 0;border-bottom:1px solid var(--line)}
+.refpop b{display:block;font-size:13px;color:var(--sup)}
+.refpop p{margin:4px 0 8px;font:16px/1.45 var(--ff)}
+.refpop a{display:inline-flex;align-items:center;gap:6px;min-height:40px;font-weight:600;color:var(--sup);text-decoration:none;overflow-wrap:anywhere}
+
+/* xem bảng đầy đủ */
+.gridwrap{overflow:auto;-webkit-overflow-scrolling:touch;max-height:100%;border:1px solid var(--line);border-radius:10px}
+.gridwrap table{border-collapse:separate;border-spacing:0;font:14px/1.45 var(--ui);min-width:100%}
+.gridwrap th,.gridwrap td{padding:10px 12px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);text-align:left;vertical-align:top;min-width:150px;max-width:320px;background:var(--bg)}
+.gridwrap th{position:sticky;top:0;z-index:2;background:var(--panel);font-weight:600}
+.gridwrap td:first-child,.gridwrap th:first-child{position:sticky;left:0;z-index:1;font-weight:600}
+.gridwrap th:first-child{z-index:3}
+.gridwrap td::before{display:none}
+.gridwrap a.ci{font-size:11px}
+
+/* thẻ ôn tập */
+.qz{display:flex;flex-direction:column;gap:14px;min-height:100%}
+.qz-top{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--mute)}
+.qz-bar{height:4px;border-radius:4px;background:var(--panel);overflow:hidden}
+.qz-bar i{display:block;height:100%;background:var(--acc)}
+.qz-card{border:1px solid var(--line);border-radius:18px;padding:20px;background:var(--card);display:flex;flex-direction:column;gap:12px}
+.qz-hint{font-size:12.5px;font-weight:600;color:var(--acc)}
+.qz-front{font:600 22px/1.3 var(--ff);margin:0}
+.qz-ask{font-size:14px;color:var(--mute);margin:0}
+.qz-back{font:17px/1.6 var(--ff);border-top:1px dashed var(--line);padding-top:12px}
+.qz-back p{margin:0 0 .6em}
+.qz-back ul,.qz-back ol{padding-left:1.3em;margin:0 0 .6em}
+.qz-back .cw{display:none}
+.qz-act{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.qz-act .btn{justify-content:center;min-height:52px}
+.qz-link{color:var(--sup);font-size:14px;min-height:40px;align-self:flex-start}
+.qz-done{text-align:center;padding:30px 10px}
+.qz-done b{display:block;font:600 40px/1.1 var(--ff);color:var(--acc)}
+.qz-list{list-style:none;padding:0;margin:0}
+.qz-list li button{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;padding:12px 0;border-bottom:1px solid var(--line);font-size:15px;min-height:48px}
+.qz-list small{color:var(--soft);white-space:nowrap}
+
+/* hộp thoại xác nhận, thông báo */
+.dlgbox p{margin:0 0 12px;color:var(--mute)}
+.toast{position:fixed;left:50%;bottom:calc(var(--bot) + var(--sab) + 16px);transform:translateX(-50%);z-index:60;background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 12px 10px 16px;font-size:14px;display:flex;align-items:center;gap:12px;width:max-content;max-width:min(92vw,520px);box-shadow:0 6px 24px rgba(0,0,0,.18)}
+.toast span{flex:1 1 auto;min-width:0}.toast button{color:var(--bg);font-weight:600;text-decoration:underline;min-height:36px;padding:0 4px;white-space:nowrap;flex:none}
+.err{position:fixed;left:12px;right:12px;top:calc(var(--sat) + 12px);z-index:70;background:var(--acc);color:#fff;border-radius:12px;padding:12px 14px;font-size:14px}
+
+/* chọn chủ đề / loại */
+.pick{display:flex;flex-direction:column;gap:6px}
+.pick button{min-height:46px;border:1px solid var(--line);border-radius:12px;padding:0 14px;text-align:left;font-size:15px;background:var(--card)}
+.pick button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.qz>.btn{justify-content:center}
+.field+#sOut,.field+.note{margin-top:10px}
+@media (max-width:560px){.hero-in{min-height:min(36vh,280px);padding:18px 18px 16px}}
+
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -40,7 +448,6 @@
       <div class="lact">
         <button class="ib" type="button" data-act="lib-search" aria-label="Tìm sách"><svg><use href="#i-search"/></svg></button>
         <button class="btn pri addb" type="button" data-act="import" aria-label="Thêm sách"><svg><use href="#i-plus"/></svg><span>Thêm sách</span></button>
-        <claude-share></claude-share>
       </div>
     </header>
     <div id="libSearch" class="lsearch" hidden>
@@ -101,7 +508,2559 @@
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 <div id="err" class="err" hidden>Có lỗi khi hiển thị. Hãy tải lại trang.</div>
 
-<script src="md.js"></script>
-<script src="app.js"></script>
+<script>window.EBOOK_DATA={"library":[{"id":"cam-nang-cold-call-b2b-tu-hook-den-chot-next-step","src":"books/cam-nang-cold-call-b2b-tu-hook-den-chot-next-step.md","file":"Cẩm nang cold call B2B từ hook đến chốt next step.md","folder":"","sha":"0d2502c00cd5","size":41336,"updated":"2026-12-17","title":"Cẩm nang cold call B2B: từ hook đến chốt next step","subtitle":"","byline":"Dec 17, 2026 · @Lê Đức Dũng","fm":{},"heads":["Cách dùng tài liệu này","Phần 1: Hook trong 30 giây đầu","Phần 2: Triển khai cuộc nói chuyện khi khách đã chịu nghe","Phần 3: Xử lý objection trong cuộc gọi đầu","Phần 4: Chốt next step và kết thúc cuộc gọi","Phần 5: 5 framework end-to-end cho cả cuộc gọi","Phần 6: Áp dụng cho bán phần mềm quản trị như Base tại Việt Nam","Nguồn"],"chapters":8,"words":6366,"minutes":21}],"books":{"cam-nang-cold-call-b2b-tu-hook-den-chot-next-step":"# Cẩm nang cold call B2B: từ hook đến chốt next step\n\nDec 17, 2026 · @Lê Đức Dũng\n\n## Cách dùng tài liệu này\n\nMột cuộc cold call đầu tiên chỉ có một mục tiêu: đổi 30 giây đầu thành 3 đến 5 phút nói chuyện thật, rồi đổi cuộc nói chuyện đó thành một next step có giờ, có người, có lịch. Tài liệu đi đúng thứ tự đó: hook, triển khai và khai thác, xử lý objection, chốt next step, rồi gom lại thành các framework end-to-end.\n\n- **Video gốc:** “Alex Hormozi’s Advice on Cold Calling” của kênh Glencoco (đăng 05/12/2025, dài khoảng 10 phút 45 giây). Đây là video phân tích lời khuyên của Hormozi, không phải Hormozi tự quay. Trang YouTube không cho đọc transcript, nên mọi ý từ video trong tài liệu này lấy từ 2 bản tóm tắt AI công khai (videohighlight.com và iamtypist.dev). Các mốc thời gian và con số từ video vì thế cần xem lại trên video trước khi trích dẫn cho người khác.\n- **Nguồn bổ sung:** dữ liệu cuộc gọi của Gong Labs, framework cold call của 30 Minutes to President’s Club (Armand Farrokh, Nick Cegelski), Josh Braun, Jeb Blount (Fanatical Prospecting), Sandler (up-front contract) và chương Cold Outreach trong sách $100M Leads của Hormozi.\n- **Quy ước:** ý có nguồn ghi tên nguồn ngay trong câu. Câu mẫu tiếng Việt là bản chuyển ngữ và điều chỉnh của tôi, không phải lời gốc. Đoạn nào là suy luận hoặc khuyến nghị riêng thì mở đầu bằng **Khuyến nghị:** hoặc nằm trong Phần 6.\n\n**Năm nguyên tắc nền** xuyên suốt tài liệu:\n\n1. **Người lạ cho bạn rất ít thời gian để chứng minh mình đáng nghe.** Theo bản tóm tắt video, Hormozi nói phải đưa ra giá trị lớn trong khoảng 30 giây đầu, không chỉ gợi tò mò.\n2. **Cách nói quan trọng hơn câu chữ.** Bản tóm tắt video ghi tỷ lệ khoảng 85% cách nói, 15% nội dung: ngắt nghỉ, ngữ điệu, nhấn nhá, âm lượng. 30MPC cũng khuyên chọn câu mở nào mình nói tự tin nhất.\n3. **Bán vấn đề, không bán sản phẩm.** 30MPC khuyên problem proposition gồm khoảng 80% là vấn đề và 1 câu giải pháp. Josh Braun gọi pitch giải pháp cho người chưa thấy vấn đề là “kind of crazy”.\n4. **Xin sự quan tâm trước, xin lịch sau.** Cả Gong và 30MPC đều khuyên hỏi “có đáng để nói thêm không” trước khi hỏi giờ họp.\n5. **Volume và luyện tập trước, sáng tạo sau.** Theo bản tóm tắt video, người mới nên chép nguyên script của người giỏi nhất, gấp đôi số cuộc gọi, nghe lại băng ghi âm cuộc gọi tốt khi đang hụt phong độ.\n\n## Phần 1: Hook trong 30 giây đầu\n\nHook tốt làm 3 việc trong cùng một hơi: cho khách biết bạn là ai, vì sao gọi họ chứ không phải ai khác, và cho họ quyền quyết định nghe tiếp. Dữ liệu của Gong cho thấy mở bằng bối cảnh và lý do rõ ràng thắng mở bằng xã giao.\n\n### Dữ liệu Gong về câu mở đầu\n\nGong có hai bài phân tích, dùng hai bộ dữ liệu khác nhau, nên con số không so trực tiếp được với nhau.\n\n| Câu mở đầu | Tỷ lệ thành công | Bộ dữ liệu |\n| --- | --- | --- |\n| “Have you heard our name tossed around?” | 11,24%, cao nhất | 300 triệu cuộc gọi |\n| Permission-based opener (xin phép 30 giây) | 11,18% | 300 triệu cuộc gọi |\n| “How’s your day going?” | 7,6% | 300 triệu cuộc gọi |\n| “Did I catch you at a bad time?” | 2,15%, thấp nhất | 300 triệu cuộc gọi |\n| “How have you been?” | 10,01%, gấp 6,6 lần mức nền 1,5% | 90.380 cuộc gọi đầu tiên |\n| “How are you?” | 5,2%, gấp 3,4 lần mức nền | 90.380 cuộc gọi đầu tiên |\n| “Did I catch you at a bad time?” | 0,9%, dưới mức nền | 90.380 cuộc gọi đầu tiên |\n| Nói rõ “The reason for my call is…” | gấp 2,1 lần mức nền | 90.380 cuộc gọi đầu tiên |\n\nNguồn: [Gong, 300M calls](https://www.gong.io/blog/the-best-and-worst-cold-call-openers-backed-by-data-from-300m-calls) và [Gong, cold call opening lines](https://www.gong.io/blog/cold-call-opening-lines). Gong ghi đây là tương quan, không phải quan hệ nhân quả.\n\n### 9 loại hook\n\n1. **Hook bối cảnh + “đã nghe tên bên em chưa”:** nói bối cảnh trước (khách cùng ngành, đối thủ họ biết), rồi giới thiệu tên, rồi hỏi họ đã nghe tên công ty mình chưa. Nếu “chưa”, đùa nhẹ rồi vào lý do gọi. Nếu “rồi”, đừng pitch, hỏi họ đã nghe gì. Nguồn: 30MPC, Gong.\n   - Câu mẫu: “Chào anh Hùng, em đang làm việc với vài doanh nghiệp phân phối thiết bị điện ở miền Bắc như Công ty A. Em là Dũng bên Base. Anh đã nghe tên Base ở đâu chưa ạ?” Nếu chưa: “Vậy là em chưa nổi tiếng như em tưởng rồi. Lý do em gọi là…”\n2. **Hook xin phép có may đo:** nêu một quan sát cụ thể về công ty họ (tin tuyển dụng, mở chi nhánh, gọi vốn), thừa nhận đây là cuộc gọi bất ngờ, rồi xin đúng 30 giây và để họ quyết định sau đó. Nguồn: 30MPC, Gong.\n   - Câu mẫu: “Chào chị Lan, em thấy bên mình vừa tuyển thêm 3 trưởng cửa hàng ở Hà Nội. Em gọi hơi bất ngờ, chị cho em 30 giây nói lý do em gọi, rồi chị quyết định có nghe tiếp hay không nhé?”\n3. **Hook lý do (“because”):** gọi tên khách, nói tên mình, rồi nói lý do bằng một câu có chữ “vì”. Jeb Blount cho rằng người ta cần một lý do để hành động. Gong ghi câu “The reason for my call is…” đi kèm tỷ lệ thành công gấp 2,1 lần, ghi công ý này cho John Barrows.\n   - Câu mẫu: “Anh Minh ạ, em là Dũng bên Base. Lý do em gọi anh là vì cuối năm các công ty xây dựng thường bị dồn hồ sơ thanh toán, mà duyệt giấy thì chậm.”\n4. **Hook phá khuôn (pattern interrupt):** một câu khách không chờ đợi, như “How have you been?”. Gong giải thích nó hiệu quả vì bất ngờ. **Khuyến nghị:** ở Việt Nam, hỏi “dạo này anh thế nào” với người lạ dễ bị nghe như giả quen. Nên chỉ dùng khi đã có điểm chạm trước (đã gửi email, đã kết nối LinkedIn).\n5. **Hook đối thủ hoặc người cùng ngành:** theo bản tóm tắt video, Hormozi đưa ra kịch bản “Hey \\[tên doanh nghiệp\\], I’m calling about \\[đối thủ\\]. Give me a call back”, dùng cho voicemail hoặc email để gợi tò mò. Khi gọi trực tiếp, ý tương đương là mở bằng tên đối thủ hoặc khách cùng ngành mà họ biết.\n   - Câu mẫu: “Chào anh, em gọi liên quan đến cách Công ty B, bên cùng ngành với anh, đang quản lý đội sales ngoài thị trường.”\n6. **Hook cá nhân hóa:** trong $100M Leads, Hormozi khuyên nghiên cứu khách và nhắc 1 đến 3 chi tiết cụ thể về họ để cuộc gọi lạnh có cảm giác ấm. Bản tóm tắt video ghi lời khuyên dành khoảng 5 phút research trước mỗi cuộc gọi.\n   - Câu mẫu: “Em vừa đọc bài anh chia sẻ về việc mở thêm 2 nhà máy ở Bắc Ninh, nên em gọi anh vì…”\n7. **Hook giá trị lớn và nhanh (big fast value):** Hormozi viết mục tiêu là “demonstrate big value as fast as possible”, tức tặng thứ người ta thường phải trả tiền. Ông kể khi đổi từ buổi bán hàng trá hình sang làm dịch vụ miễn phí, tỷ lệ nhận lời tăng khoảng 3 lần.\n   - Câu mẫu: “Em có làm một bản đối chiếu quy trình duyệt chi của 5 công ty bán lẻ cùng quy mô với chị, em gửi chị miễn phí, chị chỉ cần cho em 15 phút để em giải thích bản đó.”\n8. **Hook câu hỏi về cách làm hiện tại (poke the bear):** Josh Braun mở bằng câu hỏi khách đang làm việc đó thế nào hôm nay, vì họ luôn đang có một cách nào đó. Câu hỏi trung tính, gợi ra khoảng hở có thể có, rồi chờ khách nghiêng người tới.\n   - Câu mẫu: “Bên mình đang theo dõi tiến độ công việc của các phòng bằng Excel và Zalo, hay đã có phần mềm riêng rồi ạ?”\n9. **Hook gọi tên:** Jeb Blount bắt đầu bằng tên riêng của khách, vì gọi đúng tên giữ được sự chú ý và giảm khả năng khách cúp máy. Đây là nền cho mọi loại hook khác.\n\n### Câu nên tránh\n\n- “Em có làm phiền anh không ạ?” hay “Anh có đang bận không?”: bản dịch của “Did I catch you at a bad time?”, câu có kết quả thấp nhất trong cả hai bộ dữ liệu Gong. Gong ghi câu này làm khả năng đặt được lịch giảm 40%, và nó mời khách thoát ra nhanh.\n- “Hôm nay anh thế nào?” kiểu tổng đài: Gong ghi khách nghe như telemarketer.\n- Mở bằng tên sản phẩm và tính năng: Josh Braun và 30MPC đều khuyên dẫn bằng vấn đề, không bằng sản phẩm.\n\n**Khuyến nghị:** chọn 2 loại hook hợp với tệp khách, viết sẵn câu mẫu, tập đến khi nói tự nhiên. Đổi hook sau khoảng 50 cuộc gọi có người nghe máy, không đổi sau vài cuộc.\n\n## Phần 2: Triển khai cuộc nói chuyện khi khách đã chịu nghe\n\nSau hook, khách cho bạn một khoảng ngắn để nói lý do gọi. Khoảng đó dành cho vấn đề của khách, không dành cho tính năng. Sau đó chuyển nhanh sang hỏi để khách nói nhiều hơn.\n\n### Những con số định hướng nhịp cuộc gọi (Gong)\n\n- Cuộc cold call thành công dài gần gấp đôi cuộc thất bại.\n- Trong cuộc thành công, sales nói khoảng 55% thời lượng.\n- Đoạn độc thoại dài nhất của sales trong cuộc thành công trung bình 53 giây, cuộc thất bại 25 giây. Nghĩa là khi đã được nghe, cứ nói trọn ý về vấn đề, đừng cắt vụn.\n- Cuộc thành công dùng chữ “we” (chúng ta, bên em cùng anh) nhiều hơn 65%.\n\nNguồn: [Gong, cold call stats](https://www.gong.io/blog/cold-call-stats). Gong không công bố cỡ mẫu chính xác cho từng số liệu này.\n\n### Problem proposition: 3 bước (30MPC)\n\n1. **Vấn đề gây đau, kể như một cảnh phim:** ai, ở đâu, gặp khó gì, cảm thấy thế nào. Khoảng 80% đoạn pitch là vấn đề.\n2. **Một câu giải pháp:** công thức “bên em làm X để vấn đề đó biến mất”, X là điểm khác biệt lớn nhất.\n3. **Hỏi sự quan tâm, chưa hỏi lịch:** hỏi khách có muốn nghe thêm không. Gong đưa ví dụ nên dùng “Does it make sense for me to give you more detail about how we do that?” thay cho “Would you be interested in booking a meeting?”.\n\nCâu mẫu (bản chuyển ngữ và điều chỉnh của tôi):\n\n> “Lý do em gọi anh là vì em hay gặp các giám đốc vận hành chuỗi bán lẻ cỡ 20 đến 50 cửa hàng. Cuối tháng anh ngồi ghép báo cáo từ 30 file Excel cửa hàng gửi lên, số liệu lệch nhau, và đến ngày 5 vẫn chưa biết cửa hàng nào lỗ. Bên em đưa báo cáo về một màn hình cập nhật hằng ngày để anh không phải chờ đến cuối tháng. Anh có thấy chuyện này đáng để em kể thêm 1 phút không?”\n\n### Cách đặt câu hỏi khai thác\n\n- **Hỏi hiện trạng trước (Josh Braun):** “bên mình đang làm việc này thế nào hôm nay?”. Khách luôn đang có một cách làm, hỏi để biết cách đó. Braun gợi ý câu dạng lựa chọn: “đang dùng bảng tính, hay đã tự động rồi?”.\n- **Câu hỏi hai lựa chọn (30MPC):** “Là do bên mình đã có quy trình chuẩn rồi, hay là do…?”. Khách dễ trả lời hơn câu hỏi mở rộng, và câu trả lời lộ ra vấn đề.\n- **Đưa lý do để khách chịu trả lời (30MPC):** “Để bên em không gọi làm phiền anh lần nữa, anh cho em hỏi nhanh là…”.\n- **Câu hỏi bẫy khi khách nêu đối thủ (30MPC):** nói ra một kẽ hở mà giải pháp hiện tại của họ thường không làm được, dạng “chắc bên mình chưa làm được việc Y đúng không anh?”.\n- **Đưa ra một giả thuyết để khách sửa (Josh Braun):** nói một nhận định hơi sai, ví dụ “chắc quy trình bên mình quá phức tạp nên phần mềm cũ không chạy nổi”, để khách tự chỉnh lại và kể chi tiết.\n- **Xin phép trước khi chạm vào chỗ nhạy cảm (Josh Braun):** “Anh cho em nêu vài điểm hay làm khó các công ty giống bên mình nhé?”.\n- **Tránh câu hỏi bắt khách phải nghĩ nhiều (Gong):** “Anh cho em biết ưu tiên quý này của anh là gì?” quá nặng cho cuộc gọi lạnh. Thay bằng câu có/không hoặc câu chọn một.\n\n### Kích thích sự quan tâm mà không pitch\n\n- **Gợi một thứ khách chưa biết (Josh Braun):** dùng “chắc anh nghe nói về…” để khách tự hỏi lại “đó là gì”. Chỉ nói giải pháp khi khách đã nghiêng người tới.\n- **Kể chuyện người cùng ngành:** 30MPC dùng social proof và chuyện khách khác đã chuyển đổi, nhất là khi khách đang dùng giải pháp khác.\n- **Thỏa thuận về cuộc gọi (Sandler up-front contract):** nói rõ mục đích, việc mỗi bên sẽ làm và kết quả cuối cuộc gọi chỉ có thể là có, không, hoặc một bước tiếp theo đã hẹn giờ. Câu mẫu: “Em hỏi anh vài câu, nếu thấy không hợp thì anh cứ nói thẳng là không, còn nếu hợp thì mình chốt một buổi cụ thể, anh thấy được không?”\n\n**Khuyến nghị:** khai thác theo 3 tầng, mỗi tầng 1 đến 2 câu là đủ cho cuộc gọi đầu. Hiện trạng (đang làm thế nào), hệ quả (mất bao nhiêu giờ, bao nhiêu tiền, ai chịu), người liên quan (ai quyết, ai dùng). Phần đo độ lớn của nỗi đau để dành cho buổi gặp sau.\n\n## Phần 3: Xử lý objection trong cuộc gọi đầu\n\nPhần lớn objection trong cold call là phản xạ để thoát cuộc gọi, không phải lý do thật. Việc của bạn là đồng ý, mở lại cuộc nói chuyện, rồi đưa ra một bước nhỏ đến mức khách khó từ chối.\n\n### Khách thường phản đối gì (Gong, 300 triệu cuộc gọi)\n\n| Nhóm objection | Tỷ lệ | Ví dụ |\n| --- | --- | --- |\n| Gạt đi (dismissive) | 49,5% | Không quan tâm, gửi thông tin đi, gọi lại sau 6 tháng, không phải việc của tôi, đang họp, lấy số ở đâu |\n| Hoàn cảnh (situational) | 42,6% | Đắt quá, không có ngân sách, không đủ người, sản phẩm không hợp |\n| Đã có giải pháp (existing solution) | 7,9% | Tự làm nội bộ, đang dùng đối thủ, đang vướng hợp đồng |\n\n5 objection phổ biến nhất chiếm 74% tổng số. Gong không công bố tỷ lệ thành công của từng cách đáp, nên các cách dưới đây là kinh nghiệm của chuyên gia, chưa được đo. Nguồn: [Gong, top objections](https://www.gong.io/blog/we-found-the-top-objections-across-300m-cold-calls-heres-how-to-handle-them-all).\n\n### Khung 3 bước dùng cho mọi objection (30MPC, “Mr. Miyagi”)\n\n1. **Đồng ý với objection:** không cãi. Ví dụ với “không có ngân sách”: “Em hiểu, giờ giữ được ngân sách đã khó, nói gì thêm khoản mới.”\n2. **Cho khách lý do để nói tiếp:** “Để bên em khỏi gọi làm phiền anh nữa, là do năm nay hết ngân sách rồi, hay là do mua gì cũng phải qua nhiều vòng duyệt?”\n3. **Bán buổi lái thử, không bán chiếc xe:** “Cảm ơn anh chia sẻ thật. Chắc giờ anh chưa mua đâu, nhưng mình xem qua để biết thị trường đang có gì, khi có ngân sách thì anh đã có sẵn phương án.”\n\nJeb Blount có khung gần giống: giữ bình tĩnh bằng một câu như “nhiều khách của em lúc đầu cũng nói vậy”, nhượng một chút để cho thấy mình hiểu, rồi nhắc lại lời đề nghị. Bị từ chối lần hai thì chuyển sang khách khác.\n\n### Câu đáp mẫu cho objection hay gặp\n\nCâu tiếng Việt là bản chuyển ngữ và điều chỉnh của tôi theo khung ở trên.\n\n- **“Anh không quan tâm.”** Gong gợi ý hỏi tiếp về ưu tiên của khách. Mẫu: “Dạ hợp lý, em gọi bất ngờ mà. Anh cho em hỏi một câu thôi, hiện giờ việc anh đau đầu nhất trong vận hành là gì?”\n- **“Gửi thông tin qua email đi.”** Đồng ý rồi hỏi để biết gửi gì cho đúng. Mẫu: “Dạ em gửi ngay. Để em không gửi một file chung chung, bên mình đang khó nhất ở khâu nào, theo dõi công việc hay duyệt đề xuất ạ?”\n- **“Đang bận, gọi lại sau.”** Gong gợi ý hỏi khi nào gọi lại. Mẫu: “Dạ em gọi lại. Chiều thứ Năm 3 giờ hay sáng thứ Sáu 9 giờ thì anh tiện hơn?” Rồi gửi lời hẹn ngay.\n- **“Bên anh có phần mềm rồi” hoặc “đang dùng X”.** Josh Braun coi câu này là thông tin về hiện trạng, không phải lời từ chối. 30MPC dùng câu hỏi bẫy và chuyện khách đã chuyển đổi. Mẫu: “Dạ X tốt mà. Mấy bên dùng X em gặp thường hài lòng phần chấm công, nhưng phần duyệt chi nhiều cấp thì vẫn phải làm ngoài Zalo. Bên mình có bị vậy không anh?”\n- **“Không có ngân sách.”** Dùng khung 3 bước ở trên. Gong gợi ý giúp khách xin thêm ngân sách cho đội của họ về sau.\n- **“Không phải việc của anh” hoặc “gọi nhầm người”.** Gong và 30MPC: hỏi ai là người đúng. Mẫu: “Dạ vậy anh cho em xin tên người phụ trách mảng này, em gửi họ một tin nhắn ngắn và nói là anh chỉ đường nhé?”\n- **“Lấy số tôi ở đâu?” hoặc “Đây là cuộc gọi bán hàng à?”.** Gong khuyên thẳng thắn đến mức bất ngờ và đùa nhẹ, không xin lỗi. Mẫu: “Dạ đúng, đây là cuộc gọi bán hàng, em nói luôn cho anh khỏi đoán. Anh cho em 30 giây, không hợp anh cúp máy em không buồn đâu.”\n\n### Thái độ khi xử lý\n\n- **Không bám lấy deal (Josh Braun):** bám chặt nghe như cần tiền và đẩy khách đi. Khách nói không, hãy để họ đi và để ngỏ cửa quay lại.\n- **Nói trước objection mình đoán khách sẽ có (Josh Braun):** ví dụ “chắc anh nghĩ phần mềm nào cũng hứa vậy”, nói ra trước khi khách nói.\n- **Gặp bao nhiêu objection nối nhau thì lặp lại khung bấy nhiêu lần (30MPC).**\n\n## Phần 4: Chốt next step và kết thúc cuộc gọi\n\nMột cuộc gọi chỉ thành công khi kết thúc bằng lịch hẹn đã nằm trong lịch của khách. “Ok em gửi lịch đi” chưa phải next step. Sandler gọi đây là quy tắc 3 kết quả: có, không, hoặc một bước tiếp theo đã hẹn giờ.\n\n### Trình tự chốt\n\n1. **Hỏi sự quan tâm trước, hỏi lịch sau (30MPC, Gong):** khách đồng ý “nghe thêm” thì mới bàn giờ. Câu mẫu: “Anh có muốn tìm hiểu kỹ hơn vào lúc em không gọi bất ngờ thế này không?”\n2. **Đề nghị một bước nhỏ, dễ đồng ý (30MPC):** một buổi xem thử, một buổi đối chiếu quy trình, không phải buổi “mua hàng”. Câu mẫu: “Anh xem qua 30 phút để biết thị trường đang có gì, hợp thì mình nói tiếp, không hợp thì anh cũng có thêm một góc nhìn.”\n3. **Đưa giờ cụ thể, không hỏi “khi nào anh rảnh” (Jeb Blount, Close):** Blount kết bằng lời mời có ngày giờ rõ, rồi im lặng chờ. Close khuyên đưa ít nhất 2 lựa chọn giờ, nói rõ thời lượng và hình thức. Câu mẫu: “Mình hẹn 30 phút qua Google Meet, 10 giờ sáng thứ Ba 22/12 hay 2 giờ chiều thứ Tư 23/12 thì anh tiện hơn?”\n4. **Gửi lời mời ngay khi còn trên máy (Gong, Close):** Gong gợi ý hai câu: “Anh có đang mở lịch không ạ?” và “Em vừa gửi lời mời, anh thấy chưa ạ?”. Đừng chấp nhận “ok gửi lịch đi” rồi cúp máy.\n5. **Hỏi ai cùng tham gia:** nếu người nghe máy không phải người quyết định, hỏi tên người đó (30MPC, Gong). Câu mẫu: “Ngoài anh ra, ai là người cần thấy cái này để quyết định, mình mời luôn anh ấy hay chị ấy vào buổi đó nhé?”\n6. **Tóm tắt lại trước khi cúp máy (khuyến nghị):** “Em chốt lại: thứ Ba 22/12, 10 giờ, 30 phút qua Google Meet, có anh và chị kế toán trưởng. Mục tiêu là đối chiếu quy trình duyệt chi hiện tại. Anh chuẩn bị giúp em một mẫu đề nghị thanh toán đang dùng nhé.”\n\n### Sau cuộc gọi\n\n- **Gửi email xác nhận trong 15 phút (Close):** Close ghi nhận sự hào hứng của khách giảm nhanh sau khoảng đó.\n- **Lời mời là một đoạn pitch nhỏ (Close):** tiêu đề nói lợi ích, ví dụ “30 phút xem lại quy trình duyệt chi của Công ty A”, không chỉ ghi “Demo”. Ghi agenda và giá trị khách nhận được ở mỗi mục.\n- **Hẹn trong vòng 14 ngày (Close):** xa hơn thì dễ hủy. Tránh sáng thứ Hai, chiều thứ Sáu và sát ngày lễ.\n- **Nhắc trước vài ngày (Close):** nhắc giá trị của buổi gặp, không chỉ nhắc giờ. Close đặt ngưỡng tỷ lệ vắng mặt ở đầu phễu không quá 20%.\n- **Ghi chú đầy đủ để bàn giao (video gốc):** theo bản tóm tắt video, người đặt lịch nên để lại ghi chú chi tiết để người làm buổi sau nối tiếp tự nhiên và vào chuyện nhanh hơn.\n\n### Khi không gặp được người: voicemail\n\n- **30MPC:** mở bằng bối cảnh, nhắc rằng bạn sẽ gửi email kèm, không pitch trong voicemail. Theo bản ghi video của 30MPC, voicemail giúp tỷ lệ trả lời email tăng gấp 3.\n- **Hormozi (theo bản tóm tắt video):** để lại một câu chỉ nhắc tên đối thủ và xin gọi lại, để kích thích tò mò.\n- **$100M Leads:** khi khách không bắt máy, đổi kênh và đổi lý do liên hệ: email, rồi gọi “theo email em đã gửi”, rồi tin nhắn. Quay lại toàn bộ danh sách sau 3 đến 6 tháng vì nhu cầu khách thay đổi.\n\n**Khuyến nghị:** dùng checklist này trước khi cúp máy. Next step chỉ tính là chốt khi đủ 5 ô: ngày giờ, thời lượng và hình thức, người tham gia (PIC và người quyết định), mục tiêu buổi sau, việc khách cần chuẩn bị.\n\n## Phần 5: 5 framework end-to-end cho cả cuộc gọi\n\nCả 5 framework đều đi cùng một trục: bối cảnh, lý do gọi, vấn đề, câu hỏi, bước tiếp theo nhỏ. Chúng khác nhau ở chỗ dồn lực vào đâu. Chọn một cái làm khung chính, lấy các cái còn lại làm công cụ bổ sung.\n\n| Framework | Dồn lực vào | Hợp nhất khi |\n| --- | --- | --- |\n| 30MPC | Hook bối cảnh và xử lý objection | Bạn có khách cùng ngành để nhắc tên |\n| Jeb Blount | Ngắn, thẳng, xin lịch ngay | Danh sách dài, cần volume cao |\n| Josh Braun, poke the bear | Câu hỏi hiện trạng, không pitch | Khách khó tính, đã bị gọi nhiều |\n| Sandler up-front contract | Thỏa thuận luật chơi đầu cuộc gọi | Khách cấp cao, quen ra quyết định nhanh |\n| Hormozi | Cá nhân hóa và tặng giá trị ngay | Bạn có một thứ hữu ích để tặng miễn phí |\n\nCột “Hợp nhất khi” là nhận định của tôi, không phải từ nguồn.\n\n### Framework 1: 30 Minutes to President’s Club\n\n1. Hook bối cảnh: khách cùng ngành, đối thủ, hoặc một sự kiện của công ty họ.\n2. Giới thiệu tên, hỏi “đã nghe tên bên em chưa”, hoặc thừa nhận gọi bất ngờ và xin 30 giây.\n3. Problem proposition: cảnh gây đau, một câu giải pháp, hỏi sự quan tâm.\n4. Gặp objection: đồng ý, cho lý do nói tiếp, bán buổi lái thử. Lặp lại nếu có objection tiếp.\n5. Hỏi sự quan tâm lần cuối rồi mới bàn giờ. Không phải người quyết định thì hỏi tên người đó.\n\nScript mẫu:\n\n> **Sales:** Chào anh Tuấn, em đang hỗ trợ vài công ty logistics ở Hải Phòng như Công ty A. Em là Dũng bên Base. Anh nghe tên Base bao giờ chưa ạ?\\\n**Khách:** Chưa.\\\n**Sales:** Vậy là em chưa nổi như em tưởng. Lý do em gọi là mấy anh giám đốc vận hành bên logistics hay kể là mỗi chuyến hàng trễ, anh phải gọi 4 người mới biết kẹt ở khâu nào. Bên em đưa toàn bộ việc đó về một chỗ để anh nhìn là biết. Anh có muốn nghe kỹ hơn không?\\\n**Khách:** Bên anh dùng Excel quen rồi.\\\n**Sales:** Dạ Excel tiện thật, đa số bên em gặp cũng đang dùng. Để em khỏi gọi lại làm phiền anh, là do Excel đang đủ dùng, hay là do đổi sang cái khác thì ngại anh em phải học lại?\\\n**Khách:** Ngại học lại.\\\n**Sales:** Em hiểu. Chắc giờ anh chưa đổi đâu, nhưng mình dành 30 phút xem Công ty A chuyển từ Excel sang trong bao lâu, để anh có sẵn phương án. Thứ Ba 10 giờ hay thứ Tư 2 giờ chiều thì tiện cho anh hơn?\n\nNguồn: [30MPC, cold calling framework](https://www.30mpc.com/newsletter/the-ultimate-30mpc-cold-calling-framework), [30MPC, Cold Call Masterclass](https://tubescript.cc/transcript/2vivv2HeiBU).\n\n### Framework 2: Jeb Blount, Fanatical Prospecting\n\n1. Gọi tên riêng của khách.\n2. Nói tên mình và mục đích cuộc gọi.\n3. Nói lý do bằng một câu có chữ “vì”.\n4. Xin điều mình muốn, có ngày giờ rõ, rồi im lặng.\n5. Nếu bị từ chối: giữ bình tĩnh bằng một câu, nhượng một chút, xin lại. Bị từ chối lần hai thì sang khách khác.\n\nScript mẫu:\n\n> **Sales:** Chị Hoa ơi, em là Dũng bên Base. Em gọi để xin một buổi gặp ngắn với chị, vì cuối năm các công ty thương mại thường bị dồn đề nghị thanh toán mà duyệt giấy thì chậm. Mình gặp 20 phút lúc 10 giờ sáng thứ Tư này để xem có hợp với chị không nhé?\\\n**Khách:** Chị chưa cần.\\\n**Sales:** Nhiều khách của em lúc đầu cũng nói vậy, và họ nói đúng, chưa cần mua gì cả. 20 phút đó chỉ để chị biết các công ty cùng ngành đang duyệt chi thế nào. Thứ Tư 10 giờ được không chị?\n\nNguồn: [Shortform, tóm tắt Fanatical Prospecting](https://www.shortform.com/blog/telephone-prospecting/). Bản tóm tắt này mô tả 4 bước, tôi thêm bước 5 từ phần xử lý từ chối cũng trong bản tóm tắt đó.\n\n### Framework 3: Josh Braun, poke the bear\n\n1. Hỏi khách đang làm việc đó thế nào hôm nay, bằng câu hỏi lựa chọn.\n2. Gợi ra một khoảng hở cụ thể mà cách làm đó có thể bỏ sót, và hệ quả của nó.\n3. Chờ khách nghiêng người tới. Khách thấy ổn thì chấp nhận, đó cũng là một kết quả đúng.\n4. Xin phép trước khi nói về giải pháp.\n5. Đề nghị một bước nhỏ, không bám lấy deal.\n\nScript mẫu:\n\n> **Sales:** Chào anh Long, em là Dũng bên Base. Em hỏi nhanh một câu: bên mình đang giao việc cho các phòng qua Zalo và Excel, hay đã có phần mềm riêng rồi ạ?\\\n**Khách:** Zalo với Excel thôi.\\\n**Sales:** Dạ. Vậy khi một việc bị trôi trong nhóm Zalo, thường phải đến lúc khách hỏi lại anh mới biết, hay anh có cách thấy sớm hơn?\\\n**Khách:** Thường là khách hỏi mới biết.\\\n**Sales:** Anh cho em kể cách mấy công ty cùng quy mô đang xử lý chuyện đó nhé? Nếu nghe thấy không liên quan thì anh nói em dừng.\n\nNguồn: [Josh Braun trên podcast I Used To Be Crap At Sales](https://share.transistor.fm/s/a19fc332), [tóm tắt phương pháp Poke the Bear (bên thứ ba)](https://www.skills.sh/getedgehq/skills/braun-poke-the-bear).\n\n### Framework 4: Sandler up-front contract\n\n1. Xác nhận khách có thời gian và sẵn sàng nói chuyện.\n2. Thể hiện sự tôn trọng vai trò của khách.\n3. Hỏi về nhu cầu, khó khăn, ưu tiên.\n4. Thống nhất mục tiêu của cuộc nói chuyện cho cả hai bên.\n5. Thống nhất rằng cuộc gọi kết thúc bằng có, không, hoặc một bước tiếp theo đã hẹn giờ.\n\nLưu ý: bước 1 của Sandler dùng câu kiểu “bây giờ có tiện không”, gần với câu mà dữ liệu Gong cho kết quả kém trong cold call. **Khuyến nghị:** với cuộc gọi lạnh, dùng hook xin phép 30 giây thay cho bước 1, rồi áp dụng bước 4 và 5 của Sandler.\n\nScript mẫu:\n\n> **Sales:** Anh cho em 30 giây nói lý do em gọi, rồi anh quyết định nghe tiếp hay không nhé. (nói lý do) Em hỏi anh vài câu. Nếu không hợp anh cứ nói thẳng là không, em không gọi lại. Nếu hợp thì mình chốt một buổi cụ thể trước khi cúp máy. Anh thấy được không?\n\nNguồn: [Sandler, 5 elements of an up-front contract](https://go.sandler.com/chartwellseventeen/insights/blog/categories/sales-process/the-ufc-strategy-5-elements-of-an-up-front-contr/).\n\n### Framework 5: Hormozi, cá nhân hóa và giá trị nhanh\n\n1. Research khoảng 5 phút, chọn 1 đến 3 chi tiết cụ thể về khách.\n2. Mở bằng chi tiết đó, kèm một lời khen thật và lý do gọi liên quan.\n3. Trong 30 giây đầu, đưa một giá trị lớn: một thứ họ thường phải trả tiền.\n4. Mời họ nhận giá trị đó qua một buổi gặp ngắn.\n5. Không bắt máy thì đổi kênh và đổi lý do, quay lại danh sách sau 3 đến 6 tháng.\n\nHormozi đưa số liệu tham khảo trong $100M Leads: 100 cuộc gọi, 20 người nghe máy, 4 lead có quan tâm. Ông đặt mức tối thiểu 100 lần tiếp cận mỗi ngày, và kể kênh cold outreach của ông mất nhiều tháng mới ra kết quả: tháng đầu 0 đơn, đến tháng 5 năm sau 30 đơn.\n\nScript mẫu:\n\n> **Sales:** Chào chị Ngọc, em thấy chuỗi bên chị vừa mở cửa hàng thứ 12 ở Đà Nẵng, tốc độ mở rộng nhanh thật. Em là Dũng bên Base. Em vừa làm xong một bản so sánh cách 5 chuỗi cùng quy mô quản lý báo cáo cửa hàng. Em gửi chị miễn phí, và xin 15 phút để em chỉ ra 2 chỗ bên chị có thể áp dụng ngay. Chiều thứ Năm hay sáng thứ Sáu thì tiện cho chị?\n\nNguồn: [$100M Leads, chương Cold Outreach (bản tóm tắt)](https://margin-notes-600.pages.dev/books/100m-leads/ch-9), [tóm tắt video gốc](https://iamtypist.dev/tools/youtube-summary/alex-hormozi-s-advice-on-cold-calling-jvFLW5EClgk).\n\n### Hệ thống luyện tập đi kèm (video gốc)\n\nTheo 2 bản tóm tắt video, phần lớn video nói về cách luyện, không phải về câu chữ:\n\n- Chép nguyên script của người giỏi nhất đội, gấp đôi số cuộc gọi cho đến khi thành thạo, rồi mới cá nhân hóa. Một bản tóm tắt ghi mốc khoảng 10.000 lần luyện.\n- Luyện cách nói: ngắt nghỉ, ngữ điệu, nhấn nhá, âm lượng. Cùng một câu, người mới và người giàu kinh nghiệm cho kết quả khác nhau.\n- Nghe lại băng ghi âm các cuộc gọi tốt nhất khi đang hụt phong độ, để lấy lại năng lượng chứ không chỉ lấy câu chữ.\n- Tin vào sản phẩm, và ở cạnh những người cũng tin vào nó.\n\n## Phần 6: Áp dụng cho bán phần mềm quản trị như Base tại Việt Nam\n\nToàn bộ phần này là suy luận và khuyến nghị của tôi, dựa trên các nguồn ở trên cộng với bối cảnh bán SaaS quản trị cho doanh nghiệp Việt Nam. Chưa có dữ liệu cuộc gọi tại Việt Nam để kiểm chứng, nên cần thử và đo trên chính danh sách của bạn.\n\n### Chọn hook theo tệp khách\n\n- **Hook khách cùng ngành là hook mạnh nhất để bắt đầu.** Doanh nghiệp Việt Nam rất hay hỏi “bên nào cùng ngành đang dùng”. Nhắc tên 1 khách Base cùng ngành, cùng vùng ngay câu đầu, lấy từ danh sách khách hàng Base.\n- **Hook sự kiện của công ty khách:** tin tuyển dụng nhiều vị trí quản lý, mở chi nhánh hoặc nhà máy mới, vừa đạt chứng nhận ISO, sắp chốt sổ cuối năm. Mỗi sự kiện kéo theo một pain quản trị cụ thể.\n- **Hạn chế hook xã giao kiểu “dạo này anh thế nào”** với người hoàn toàn lạ. Câu này hợp với khách đã có một điểm chạm trước.\n\n### 5 pain dễ chạm trong cuộc gọi đầu\n\nĐây là giả thuyết để mở lời, cần khách xác nhận, không phải khẳng định.\n\n1. Giao việc qua nhóm Zalo, việc trôi, đến khi khách hàng hỏi lại mới biết.\n2. Đề nghị thanh toán, tạm ứng đi giấy, sếp đi công tác là dừng.\n3. Báo cáo ghép từ nhiều file Excel, số liệu lệch, ra muộn.\n4. Chấm công, nghỉ phép, tính lương làm tay, cuối tháng phòng nhân sự quá tải.\n5. Đội sales mỗi người giữ khách một kiểu, nghỉ việc là mất khách.\n\n### Qua người gác cửa\n\n- Gọi giờ sớm (7h30 đến 8h30) hoặc sau 17h, khi giám đốc doanh nghiệp vừa và nhỏ thường tự nghe máy.\n- Với lễ tân hoặc trợ lý, nói tên người cần gặp và một lý do công việc cụ thể, không nói “em bên phần mềm”. Ví dụ: “Em cần trao đổi với anh Hùng về quy trình duyệt chi bên mình, chị nối máy giúp em hoặc cho em xin giờ anh tiện nhé.”\n- Không gặp được thì xin tên người phụ trách vận hành hoặc hành chính nhân sự, và coi đó là PIC tạm thời.\n\n### Next step nên chốt\n\n- **Chốt buổi khảo sát quy trình 30 đến 45 phút, không chốt demo.** Demo trong buổi đầu dễ biến thành xem tính năng. Buổi khảo sát giúp đo độ lớn của pain trước khi đề xuất.\n- **Mời cả người quyết định và người vận hành:** thường là CEO hoặc COO, cộng trưởng phòng đang chịu pain nhất.\n- **Xác nhận hai kênh:** gửi lời mời lịch, đồng thời nhắn Zalo xác nhận giờ, người tham gia và một câu về mục tiêu buổi gặp. Khách Việt Nam đọc Zalo nhanh hơn email.\n- **Ghi note vào CRM ngay sau cuộc gọi:** hook đã dùng, pain khách tự nói (ghi đúng lời khách), objection, người quyết định, next step.\n\n### Script gợi ý hoàn chỉnh cho cuộc gọi đầu (khoảng 3 phút)\n\nGhép từ hook bối cảnh của 30MPC, khung objection 3 bước, câu hỏi hiện trạng của Josh Braun và quy tắc 3 kết quả của Sandler.\n\n> **Sales:** Chào anh Hùng, em đang làm việc với vài doanh nghiệp xây dựng ở Hà Nội như Công ty A. Em là Dũng bên Base. Em gọi hơi bất ngờ, anh cho em 30 giây nói lý do, rồi anh quyết định nghe tiếp hay không nhé?\\\n**Khách:** Ừ, em nói đi.\\\n**Sales:** Lý do em gọi là mấy anh giám đốc bên xây dựng hay kể là hồ sơ thanh toán cho thầu phụ phải qua 4 người ký, có người đang ở công trường, thế là chậm cả tuần và thầu phụ gọi phàn nàn. Bên em đưa luồng duyệt đó lên điện thoại để ai ở đâu cũng ký được trong ngày. Anh có thấy chuyện này đáng nghe thêm 1 phút không?\\\n**Khách:** Cũng có bị. Nhưng bên anh có phần mềm kế toán rồi.\\\n**Sales:** Dạ phần mềm kế toán thì gần như bên nào cũng có. Để em khỏi gọi lại làm phiền anh, khâu duyệt trước khi chuyển sang kế toán thì bên mình đang làm trên phần mềm đó luôn, hay vẫn đi giấy và Zalo ạ?\\\n**Khách:** Vẫn giấy với Zalo.\\\n**Sales:** Vậy một hồ sơ như thế thường mất bao lâu từ lúc đề nghị đến lúc ký xong anh?\\\n**Khách:** Nhanh thì 3 ngày, chậm thì cả tuần.\\\n**Sales:** Em hiểu. Chắc giờ anh chưa tính đổi gì, nhưng mình dành 30 phút để em xem luồng duyệt hiện tại và cho anh thấy Công ty A rút từ 5 ngày xuống còn bao lâu. Thấy không hợp thì anh nói thẳng, em không gọi lại. 10 giờ sáng thứ Ba 22/12 hay 2 giờ chiều thứ Tư 23/12 thì tiện cho anh hơn?\\\n**Khách:** Thứ Tư đi.\\\n**Sales:** Dạ, ngoài anh ra thì chị kế toán trưởng có nên tham gia không ạ, vì chị ấy là người nhận hồ sơ cuối? … Em vừa gửi lời mời qua email và nhắn Zalo cho anh rồi. Em chốt lại: 2 giờ chiều thứ Tư 23/12, 30 phút qua Google Meet, có anh và chị kế toán trưởng. Anh chuẩn bị giúp em một mẫu đề nghị thanh toán đang dùng nhé.\n\nCon số “3 ngày đến cả tuần” trong script là lời khách giả định. Trong cuộc gọi thật, hãy để khách tự nói ra con số, và không tự đưa số liệu của Công ty A nếu chưa có case study thật.\n\n### Đo để cải thiện\n\nTheo dõi 4 tỷ lệ mỗi tuần: số cuộc có người nghe máy trên số cuộc gọi, số cuộc vượt qua 30 giây đầu, số cuộc chốt được lịch, số buổi khách thật sự tham dự. Mốc tham khảo của Hormozi (20% nghe máy, 4% thành lead có quan tâm) là số của thị trường Mỹ, chỉ dùng để so hướng, không dùng làm chỉ tiêu.\n\n## Nguồn\n\nCác trang dưới đây đã được mở và đọc khi viết tài liệu.\n\n- [Video gốc: Alex Hormozi’s Advice on Cold Calling (Glencoco)](https://www.youtube.com/watch?v=jvFLW5EClgk): chỉ đọc được tiêu đề, kênh, ngày đăng và mô tả.\n- [Tóm tắt video, videohighlight.com](https://videohighlight.com/v/jvFLW5EClgk)\n- [Tóm tắt video, iamtypist.dev](https://iamtypist.dev/tools/youtube-summary/alex-hormozi-s-advice-on-cold-calling-jvFLW5EClgk)\n- [Gong: best and worst cold call openers (300M calls)](https://www.gong.io/blog/the-best-and-worst-cold-call-openers-backed-by-data-from-300m-calls)\n- [Gong: cold call opening lines (90.380 calls)](https://www.gong.io/blog/cold-call-opening-lines)\n- [Gong: cold call stats](https://www.gong.io/blog/cold-call-stats)\n- [Gong: top objections across 300M cold calls](https://www.gong.io/blog/we-found-the-top-objections-across-300m-cold-calls-heres-how-to-handle-them-all)\n- [Gong: cold calling examples](https://www.gong.io/blog/cold-calling-examples)\n- [30MPC: The ultimate cold calling framework](https://www.30mpc.com/newsletter/the-ultimate-30mpc-cold-calling-framework)\n- [30MPC: Cold Call Masterclass, bản ghi video](https://tubescript.cc/transcript/2vivv2HeiBU)\n- [Josh Braun trên podcast I Used To Be Crap At Sales](https://share.transistor.fm/s/a19fc332)\n- [Poke the Bear, tóm tắt của bên thứ ba](https://www.skills.sh/getedgehq/skills/braun-poke-the-bear)\n- [Shortform: Jeb Blount, telephone prospecting](https://www.shortform.com/blog/telephone-prospecting/)\n- [Sandler: 5 elements of an up-front contract](https://go.sandler.com/chartwellseventeen/insights/blog/categories/sales-process/the-ufc-strategy-5-elements-of-an-up-front-contr/)\n- [$100M Leads, chương 9 Cold Outreach, bản tóm tắt](https://margin-notes-600.pages.dev/books/100m-leads/ch-9)\n- [Close: tips to avoid sales no-shows](https://close.com/blog/sales-no-shows)\n\n**Chưa đọc được:** transcript đầy đủ của video gốc (YouTube chặn, các trang transcript yêu cầu đăng ký), bản ghi audiobook $100M Leads trên podscripts.co (trang chặn truy cập), script gốc của Josh Braun (nằm trong khóa học trả phí), và các talk track dạng audio hoặc hình ảnh trong bài của Gong. Framework của Jason Bay (Outbound Squad) chưa tìm được trang gốc đọc được nên không đưa vào.\n"}};</script>
+<script>
+/* md.js: bộ chuyển đổi Markdown → ebook. Không dùng AI, không cần thư viện ngoài.
+   Chạy trong trang đọc (app.js) và chạy được bằng jsc để kiểm thử.
+   Đầu ra: sách gồm chương → phần đọc (unit) → khối (block), mỗi phần render HTML khi cần. */
+(function (root) {
+  'use strict';
+
+  var SPLIT_WORDS = 3200;   // chương dài hơn mức này được tách theo mục con
+  var MERGE_INTRO = 220;    // đoạn mở chương ngắn hơn mức này gộp vào mục con đầu tiên
+  var WPM = 300;            // số tiếng đọc mỗi phút, dùng để ước tính thời gian
+
+  // ---------- tiện ích chữ ----------
+  var MARKS = /[̀-ͯ]/g;
+  function fold(s) {
+    return String(s == null ? '' : s).normalize('NFD').replace(MARKS, '')
+      .replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+  }
+  function slugify(s, max) {
+    var r = fold(s).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+    r = r.slice(0, max || 60).replace(/-+$/, '');
+    return r || 'muc';
+  }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function words(s) { var m = String(s).match(/\S+/g); return m ? m.length : 0; }
+  function hash(s) {
+    var h = 0x811c9dc5;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+    return (h >>> 0).toString(36);
+  }
+  function normLabel(s) { return String(s).trim().replace(/\s+/g, ' ').toUpperCase(); }
+  function escRe(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+  function prettyName(name) {
+    if (!name) return '';
+    var s = String(name).replace(/^.*[\\/]/, '').replace(/\.(md|markdown|txt)$/i, '').replace(/[_]+/g, ' ').trim();
+    if (!/\s/.test(s)) s = s.replace(/-+/g, ' ');
+    return s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
+  }
+  function safeUrl(u) {
+    u = String(u || '').trim();
+    // chỉ mở link https (quy định của trang); http và mailto hiện thành chữ thường
+    if (/^https:\/\//i.test(u)) return u;
+    if (/^www\./i.test(u)) return 'https://' + u;
+    if (u.charAt(0) === '#') return u;
+    return null;
+  }
+  function domainOf(u) { var m = /^https?:\/\/(?:www\.)?([^\/?#]+)/i.exec(u); return m ? m[1] : ''; }
+
+  // ---------- front matter, định nghĩa link nguồn, chú thích ----------
+  function splitFrontMatter(text) {
+    if (!/^---[ \t]*\n/.test(text)) return { fm: {}, body: text };
+    var end = text.indexOf('\n---', 3);
+    if (end < 0 || end > 6000) return { fm: {}, body: text };
+    var fm = {}, last = null;
+    text.slice(4, end).split('\n').forEach(function (line) {
+      var m = /^([A-Za-z_À-ỹ][\wÀ-ỹ -]{0,40}?)\s*:\s*(.*)$/.exec(line);
+      if (m) {
+        last = fold(m[1]).trim().replace(/[\s-]+/g, '_');
+        var v = m[2].trim();
+        if (/^\[.*\]$/.test(v)) v = v.slice(1, -1).split(',').map(function (x) { return x.trim().replace(/^["']|["']$/g, ''); }).filter(Boolean);
+        else v = v.replace(/^["']|["']$/g, '');
+        fm[last] = v;
+        return;
+      }
+      m = /^\s*-\s+(.*)$/.exec(line);
+      if (m && last) {
+        if (!Array.isArray(fm[last])) fm[last] = fm[last] ? [fm[last]] : [];
+        fm[last].push(m[1].trim().replace(/^["']|["']$/g, ''));
+      }
+    });
+    if (!Object.keys(fm).length) return { fm: {}, body: text };
+    var after = text.indexOf('\n', end + 4);
+    return { fm: fm, body: after < 0 ? '' : text.slice(after + 1) };
+  }
+
+  var R_REFDEF = /^ {0,3}\[([^\]\^][^\]]{0,99})\]:[ \t]*<?([^\s>]+)>?(?:[ \t]+(?:"([^"]*)"|'([^']*)'|\(([^)]*)\)))?[ \t]*$/;
+  var R_FNDEF = /^ {0,3}\[\^([^\]\s]+)\]:[ \t]*(.*)$/;
+  var R_URLISH = /^(?:[a-z][a-z0-9+.-]*:|\/|#|\.{1,2}\/|www\.)/i;
+
+  function extractDefs(lines) {
+    var refs = {}, notes = {}, out = [], fence = null;
+    for (var i = 0; i < lines.length; i++) {
+      var l = lines[i], f = /^ {0,3}(`{3,}|~{3,})/.exec(l);
+      if (fence) {
+        if (f && f[1].charAt(0) === fence.charAt(0) && f[1].length >= fence.length && /^ {0,3}(`{3,}|~{3,})[ \t]*$/.test(l)) fence = null;
+        out.push(l); continue;
+      }
+      if (f) { fence = f[1]; out.push(l); continue; }
+      var m = R_FNDEF.exec(l);
+      if (m) {
+        var t = m[2];
+        while (i + 1 < lines.length && /^( {2,}|\t)\S/.test(lines[i + 1])) t += ' ' + lines[++i].trim();
+        notes[normLabel(m[1])] = t;
+        continue;
+      }
+      m = R_REFDEF.exec(l);
+      if (m && R_URLISH.test(m[2])) {
+        var key = normLabel(m[1]);
+        if (!refs[key]) refs[key] = { url: m[2], title: m[3] || m[4] || m[5] || '', label: m[1].trim() };
+        continue;
+      }
+      out.push(l);
+    }
+    return { refs: refs, notes: notes, lines: out };
+  }
+
+  // ---------- phân tích khối ----------
+  var R_BLANK = /^[ \t]*$/;
+  var R_ATX = /^ {0,3}(#{1,6})(?=[ \t]|$)[ \t]*(.*?)[ \t]*$/;
+  var R_FENCE = /^( {0,3})(`{3,}|~{3,})[ \t]*([^\s`]*)[^`]*$/;
+  var R_FENCE_END = /^ {0,3}(`{3,}|~{3,})[ \t]*$/;
+  var R_HR = /^ {0,3}(?:(?:-[ \t]*){3,}|(?:\*[ \t]*){3,}|(?:_[ \t]*){3,})$/;
+  var R_QUOTE = /^ {0,3}>/;
+  var R_LI = /^( *)([-*+]|\d{1,9}[.)])(?:([ \t]+)(.*))?$/;
+  var R_TDELIM = /^ {0,3}\|?(?:[ \t]*:?-+:?[ \t]*\|)*[ \t]*:?-+:?[ \t]*\|?[ \t]*$/;
+
+  function splitRow(line) {
+    var s = line.trim();
+    if (s.charAt(0) === '|') s = s.slice(1);
+    if (s.slice(-1) === '|' && s.slice(-2) !== '\\|') s = s.slice(0, -1);
+    var cells = [], cur = '', code = 0;
+    for (var i = 0; i < s.length; i++) {
+      var c = s.charAt(i);
+      if (c === '\\' && s.charAt(i + 1) === '|') { cur += '|'; i++; continue; }
+      if (c === '`') {
+        var n = 1; while (s.charAt(i + n) === '`') n++;
+        if (!code) code = n; else if (code === n) code = 0;
+        cur += s.substr(i, n); i += n - 1; continue;
+      }
+      if (c === '|' && !code) { cells.push(cur.trim()); cur = ''; continue; }
+      cur += c;
+    }
+    cells.push(cur.trim());
+    return cells;
+  }
+  function isTableStart(lines, i, e) {
+    if (i + 1 >= e) return false;
+    var h = lines[i], d = lines[i + 1];
+    if (h.indexOf('|') < 0 || d.indexOf('|') < 0 || d.indexOf('-') < 0 || !R_TDELIM.test(d)) return false;
+    return splitRow(h).length === splitRow(d).length;
+  }
+  function startsBlock(l, inPara) {
+    if (R_ATX.test(l) || R_FENCE.test(l) || R_HR.test(l) || R_QUOTE.test(l)) return true;
+    var m = R_LI.exec(l);
+    if (m) {
+      if (m[4] === undefined || !m[4].trim()) return !inPara;
+      if (/^\d/.test(m[2])) return !inPara || /^1[.)]$/.test(m[2]);
+      return true;
+    }
+    return false;
+  }
+
+  function parseBlocks(lines, s, e) {
+    var out = [], i = s, m;
+    while (i < e) {
+      var l = lines[i];
+      if (R_BLANK.test(l)) { i++; continue; }
+      if ((m = R_FENCE.exec(l))) {
+        var fch = m[2].charAt(0), flen = m[2].length, ind = m[1].length, code = [];
+        i++;
+        while (i < e) {
+          var c = R_FENCE_END.exec(lines[i]);
+          if (c && c[1].charAt(0) === fch && c[1].length >= flen) { i++; break; }
+          var x = lines[i];
+          code.push(x.slice(Math.min(ind, /^ */.exec(x)[0].length)));
+          i++;
+        }
+        out.push({ t: 'code', lang: m[3] || '', text: code.join('\n') });
+        continue;
+      }
+      if ((m = R_ATX.exec(l))) {
+        out.push({ t: 'h', level: m[1].length, text: m[2].replace(/(^|[ \t]+)#+[ \t]*$/, '').trim() });
+        i++; continue;
+      }
+      if (R_HR.test(l)) { out.push({ t: 'hr' }); i++; continue; }
+      if (R_QUOTE.test(l)) {
+        var q = [];
+        while (i < e) {
+          var y = lines[i];
+          if (R_QUOTE.test(y)) { q.push(y.replace(/^ {0,3}> ?/, '')); i++; continue; }
+          if (!R_BLANK.test(y) && q.length && !R_BLANK.test(q[q.length - 1]) && !startsBlock(y, true)) { q.push(y); i++; continue; }
+          break;
+        }
+        out.push({ t: 'quote', blocks: parseBlocks(q, 0, q.length) });
+        continue;
+      }
+      if (isTableStart(lines, i, e)) {
+        var head = splitRow(lines[i]);
+        var align = splitRow(lines[i + 1]).map(function (a) {
+          a = a.trim();
+          return a.charAt(0) === ':' && a.slice(-1) === ':' ? 'center' : a.slice(-1) === ':' ? 'right' : '';
+        });
+        var rows = [];
+        i += 2;
+        while (i < e) {
+          var r = lines[i];
+          if (R_BLANK.test(r) || r.indexOf('|') < 0 || R_ATX.test(r) || R_QUOTE.test(r) || R_FENCE.test(r)) break;
+          var cells = splitRow(r);
+          while (cells.length < head.length) cells.push('');
+          cells.length = head.length;
+          rows.push(cells);
+          i++;
+        }
+        out.push({ t: 'table', head: head, align: align, rows: rows });
+        continue;
+      }
+      if (R_LI.test(l)) {
+        var res = parseList(lines, i, e);
+        out.push(res.block); i = res.next; continue;
+      }
+      var para = [l.replace(/^[ \t]+/, '')];
+      i++;
+      while (i < e) {
+        var z = lines[i];
+        if (R_BLANK.test(z) || startsBlock(z, true) || isTableStart(lines, i, e)) break;
+        para.push(z.replace(/^[ \t]+/, ''));
+        i++;
+      }
+      out.push({ t: 'p', text: para.join('\n') });
+    }
+    return out;
+  }
+
+  function parseList(lines, i, e) {
+    var m0 = R_LI.exec(lines[i]);
+    var ordered = /^\d/.test(m0[2]);
+    var base = m0[1].length;
+    var block = { t: ordered ? 'ol' : 'ul', start: ordered ? parseInt(m0[2], 10) : 1, loose: false, items: [] };
+    while (i < e) {
+      var m = R_LI.exec(lines[i]);
+      if (!m || /^\d/.test(m[2]) !== ordered || (block.items.length && m[1].length > base + 1)) break;
+      var indent = m[1].length;
+      var sp = m[3] ? m[3].replace(/\t/g, '    ').length : 1;
+      var content = m[4] === undefined ? '' : m[4];
+      var ci = indent + m[2].length + (sp > 4 ? 1 : sp);
+      var item = [sp > 4 ? new Array(sp).join(' ') + content : content];
+      i++;
+      var sawBlank = false;
+      while (i < e) {
+        var x = lines[i];
+        if (R_BLANK.test(x)) { item.push(''); sawBlank = true; i++; continue; }
+        var ind = /^ */.exec(x)[0].length;
+        if (ind >= ci) { item.push(x.slice(ci)); i++; continue; }
+        if (R_LI.test(x)) {
+          if (ind >= indent + 2) { item.push(x.slice(ind)); i++; continue; }
+          break;
+        }
+        if (sawBlank) {
+          if (ind > indent) { item.push(x.slice(ind)); i++; continue; }
+          break;
+        }
+        if (!startsBlock(x, true) && !isTableStart(lines, i, e)) { item.push(x.replace(/^ +/, '')); i++; continue; }
+        break;
+      }
+      var trailing = false;
+      while (item.length > 1 && item[item.length - 1] === '') { item.pop(); trailing = true; }
+      var task = null, tm = /^\[([ xX])\][ \t]+/.exec(item[0]);
+      if (tm) { task = tm[1] !== ' '; item[0] = item[0].slice(tm[0].length); }
+      var kids = parseBlocks(item, 0, item.length);
+      if (kids.length > 1 && item.indexOf('') > 0) block.loose = true;
+      block.items.push({ blocks: kids, task: task });
+      var nm = i < e ? R_LI.exec(lines[i]) : null;
+      if (nm && /^\d/.test(nm[2]) === ordered && nm[1].length <= base + 1) { if (trailing) block.loose = true; continue; }
+      break;
+    }
+    return { block: block, next: i };
+  }
+
+  // ---------- chữ thuần (đếm chữ, tìm kiếm) ----------
+  function stripInline(s, refs) {
+    refs = refs || {};
+    return String(s)
+      .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
+      .replace(/\[([^\]]+)\]\((?:[^()\s]|\([^)]*\))*(?:\s+"[^"]*")?\)/g, '$1')
+      .replace(/\[\^[^\]]+\]/g, '')
+      .replace(/\[([^\[\]\n]{1,40})\](?!\()/g, function (m, a) { return refs[normLabel(a)] ? '' : m; })
+      .replace(/\[([^\]]+)\]\[[^\]]*\]/g, '$1')
+      .replace(/\*\*|~~|`/g, '')
+      .replace(/(^|[\s(\["'“])\*(?=\S)/g, '$1').replace(/(\S)\*(?=[\s)\].,;:!?"'”]|$)/g, '$1')
+      .replace(/(^|[\s(\["'“])_{1,2}(?=\S)/g, '$1').replace(/(\S)_{1,2}(?=[\s)\].,;:!?"'”]|$)/g, '$1')
+      .replace(/\\([!-\/:-@\[-`{-~])/g, '$1')
+      .replace(/<[^>\n]{1,200}>/g, function (m) { return /^<https?:/i.test(m) ? m.slice(1, -1) : ' '; })
+      .replace(/\s+/g, ' ').replace(/ ([.,;:!?…)\]”])/g, '$1').trim();
+  }
+  function plainOf(b, refs) {
+    switch (b.t) {
+      case 'h': case 'p': return stripInline(b.text, refs);
+      case 'ul': case 'ol': return b.items.map(function (it) { return it.blocks.map(function (x) { return plainOf(x, refs); }).join(' '); }).join(' ');
+      case 'table': return [b.head.join(' ')].concat(b.rows.map(function (r) { return r.join(' '); })).map(function (s) { return stripInline(s, refs); }).join(' ');
+      case 'quote': return b.blocks.map(function (x) { return plainOf(x, refs); }).join(' ');
+      case 'code': return b.text;
+      default: return '';
+    }
+  }
+
+  // ---------- chữ trong dòng ----------
+  var PH = /(\d+)/g;
+  function inline(src, ctx, nested) {
+    var own = !nested;
+    if (own) ctx.store = [];
+    var st = ctx.store;
+    var P = function (html) { return '' + (st.push(html) - 1) + ''; };
+    var s = String(src);
+    s = s.replace(/(`+)([^`]|[^`][\s\S]*?[^`])\1(?!`)/g, function (m, t, code) {
+      return P('<code>' + esc(code.replace(/\n/g, ' ').replace(/^ (.*) $/, '$1')) + '</code>');
+    });
+    s = s.replace(/\\([!-\/:-@\[-`{-~])/g, function (m, c) { return P(esc(c)); });
+    s = s.replace(/(?:\\| {2,})\n/g, function () { return P('<br>'); });
+    s = s.replace(/<((?:https?|mailto):[^\s<>]+)>/gi, function (m, u) { return P(aTag(u, esc(u), '')); });
+    s = brackets(s, ctx, P);
+    s = esc(s);
+    s = s.replace(/\bhttps?:\/\/[^\s<>"“”'()\[\]]*[^\s<>"“”'()\[\].,;:!?]/g, function (u) {
+      return P(aTag(u.replace(/&amp;/g, '&'), u, ''));
+    });
+    s = s.replace(/\*\*\*(?=\S)([\s\S]*?\S)\*\*\*/g, '<strong><em>$1</em></strong>')
+      .replace(/\*\*(?=\S)([\s\S]*?\S)\*\*/g, '<strong>$1</strong>')
+      .replace(/(^|[^\wÀ-ỹ])__(?=\S)([\s\S]*?\S)__(?![\wÀ-ỹ])/g, '$1<strong>$2</strong>')
+      .replace(/\*(?=[^\s*])([\s\S]*?[^\s*])\*/g, '<em>$1</em>')
+      .replace(/(^|[^\wÀ-ỹ])_(?=[^\s_])([\s\S]*?[^\s_])_(?![\wÀ-ỹ])/g, '$1<em>$2</em>')
+      .replace(/~~(?=\S)([\s\S]*?\S)~~/g, '<del>$1</del>');
+    s = s.replace(/\n/g, ' ');
+    if (!own) return s;
+    for (var k = 0; k < 6 && s.indexOf('') >= 0; k++) s = s.replace(PH, function (m, n) { return st[n]; });
+    ctx.store = null;
+    return s;
+  }
+
+  function aTag(url, inner, title) {
+    var u = safeUrl(url);
+    if (!u) return inner;
+    if (u.charAt(0) === '#') return '<a class="il" href="' + esc(u) + '" data-anchor="' + esc(u.slice(1)) + '">' + inner + '</a>';
+    return '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer"' + (title ? ' title="' + esc(title) + '"' : '') + '>' + inner + '</a>';
+  }
+
+  function closeBracket(s, i) {
+    var depth = 0;
+    for (var j = i; j < s.length; j++) {
+      var c = s.charAt(j);
+      if (c === '[') depth++;
+      else if (c === ']') { depth--; if (!depth) return j; }
+      else if (c === '\n' && s.charAt(j + 1) === '\n') return -1;
+    }
+    return -1;
+  }
+  function parseDest(s, j) {
+    // s[j] === '('
+    var k = j + 1;
+    while (s.charAt(k) === ' ' || s.charAt(k) === '\n') k++;
+    var url = '';
+    if (s.charAt(k) === '<') {
+      var e1 = s.indexOf('>', k);
+      if (e1 < 0) return null;
+      url = s.slice(k + 1, e1); k = e1 + 1;
+    } else {
+      var depth = 0, st = k;
+      while (k < s.length) {
+        var c = s.charAt(k);
+        if (c === '(') depth++;
+        else if (c === ')') { if (!depth) break; depth--; }
+        else if (/\s/.test(c)) break;
+        k++;
+      }
+      url = s.slice(st, k);
+    }
+    while (s.charAt(k) === ' ' || s.charAt(k) === '\n') k++;
+    var title = '';
+    var q = s.charAt(k);
+    if (q === '"' || q === "'" || q === '(') {
+      var cq = q === '(' ? ')' : q, e2 = s.indexOf(cq, k + 1);
+      if (e2 < 0) return null;
+      title = s.slice(k + 1, e2); k = e2 + 1;
+      while (s.charAt(k) === ' ' || s.charAt(k) === '\n') k++;
+    }
+    if (s.charAt(k) !== ')') return null;
+    return { url: url, title: title, end: k + 1 };
+  }
+
+  function brackets(s, ctx, P) {
+    var out = '', i = 0, refs = ctx.refs, notes = ctx.notes || {};
+    while (i < s.length) {
+      var c = s.charAt(i);
+      if (c === '!' && s.charAt(i + 1) === '[') {
+        var ce = closeBracket(s, i + 1);
+        if (ce > 0 && s.charAt(ce + 1) === '(') {
+          var d = parseDest(s, ce + 1);
+          if (d) {
+            var alt = stripInline(s.slice(i + 2, ce), refs);
+            var src = String(d.url).trim();
+            if (/^data:image\//i.test(src)) out += P('<img src="' + esc(src) + '" alt="' + esc(alt) + '" loading="lazy">');
+            else out += P(aTag(src, '<span class="img">Hình: ' + esc(alt || 'ảnh') + '</span>', d.title));
+            i = d.end; continue;
+          }
+        }
+      }
+      if (c === '[') {
+        var fm = /^\[\^([^\]\s]{1,30})\]/.exec(s.slice(i, i + 34));
+        if (fm && notes[normLabel(fm[1])] != null) {
+          out += P('<a class="fn" href="#" data-n="' + esc(normLabel(fm[1])) + '">' + esc(fm[1]) + '</a>');
+          i += fm[0].length; continue;
+        }
+        var run = [], j = i;
+        while (s.charAt(j) === '[') {
+          var mm = /^\[([^\[\]\n]{1,40})\]/.exec(s.slice(j, j + 44));
+          if (!mm) break;
+          var key = normLabel(mm[1]);
+          if (!refs[key] || s.charAt(j + mm[0].length) === '(') break;
+          run.push(key); j += mm[0].length;
+        }
+        if (run.length) {
+          // gói cả dấu cách đứng trước vào nhãn, để khi ẩn nhãn không còn sót "chữ ." ở câu
+          var sp = '';
+          if (out.charAt(out.length - 1) === ' ') { out = out.slice(0, -1); sp = ' '; }
+          out += P('<span class="cw">' + sp + citeTag(run, refs) + '</span>'); i = j; continue;
+        }
+        var be = closeBracket(s, i);
+        if (be > 0) {
+          var text = s.slice(i + 1, be);
+          if (s.charAt(be + 1) === '(') {
+            var dd = parseDest(s, be + 1);
+            if (dd) { out += P(aTag(dd.url, inline(text, ctx, true), dd.title)); i = dd.end; continue; }
+          } else if (s.charAt(be + 1) === '[') {
+            var re = s.indexOf(']', be + 2);
+            if (re > 0) {
+              var lab = s.slice(be + 2, re) || text, rr = refs[normLabel(lab)];
+              if (rr) { out += P(aTag(rr.url, inline(text, ctx, true), rr.title)); i = re + 1; continue; }
+            }
+          }
+        }
+      }
+      out += c; i++;
+    }
+    return out;
+  }
+
+  function citeTag(keys, refs) {
+    var first = refs[keys[0]];
+    var label = first.label + (keys.length > 1 ? ' +' + (keys.length - 1) : '');
+    var href = safeUrl(first.url) || '#';
+    return '<a class="ci" href="' + esc(href) + '" data-r="' + esc(keys.join(' ')) + '">' + esc(label) + '</a>';
+  }
+
+  // ---------- nhận dạng đoạn đặc biệt ----------
+  var CALLOUTS = [
+    ['tip', /^(khuyen nghi|loi khuyen|meo|goi y|tip|recommendation)/],
+    ['warn', /^(luu y|canh bao|chu y|quan trong|warning|caution|tranh)/],
+    ['infer', /^(suy luan|gia dinh|nhan dinh|gia thuyet)/],
+    ['goal', /^(muc tieu|muc dich|goal)/],
+    ['sum', /^(tom tat|ket luan|tom lai|diem chinh|y chinh|key takeaway|takeaway|bai hoc)/],
+    ['sample', /^(cau mau|mau|vi du|script|kich ban mau)/]
+  ];
+  function calloutKind(label) {
+    var f = fold(label).trim();
+    if (words(f) > 6) return '';
+    for (var i = 0; i < CALLOUTS.length; i++) if (CALLOUTS[i][1].test(f)) return CALLOUTS[i][0];
+    return '';
+  }
+  function paraClass(text) {
+    var t = String(text).replace(/^\s+/, '');
+    var m = /^\*\*([^*\n]{1,60}?)\s*[:：]\s*\*\*/.exec(t) || /^\*\*([^*\n]{1,60}?)\*\*\s*[:：]/.exec(t);
+    if (m) { var k = calloutKind(m[1]); return k ? 'co co-' + k : ''; }
+    if (/^(Câu mẫu|Mẫu|Script)\s*[:：]/i.test(t)) return 'co co-sample';
+    if (/^(Nguồn|Source|Sources|Tham khảo)\s*[:：]/i.test(t)) return 'src';
+    return '';
+  }
+
+  // ---------- render khối ----------
+  var SPEAKERS = {};
+  ['sales', 'sale', 'khach', 'khach hang', 'kh', 'sdr', 'bdr', 'ae', 'rep', 'prospect', 'buyer', 'seller', 'nguoi ban', 'nguoi mua',
+    'toi', 'ban', 'le tan', 'tro ly', 'giam doc', 'nhan vien', 'sep', 'ceo', 'user', 'assistant', 'hoi', 'dap', 'host', 'guest', 'mc', 'a', 'b'
+  ].forEach(function (k) { SPEAKERS[k] = 1; });
+
+  function renderBlock(b, k, ctx, top) {
+    var db = top ? ' data-b="' + k + '"' : '';
+    switch (b.t) {
+      case 'h': {
+        var vis = Math.max(2, Math.min(6, b.level - ctx.chapLevel + 2));
+        var id = top ? ' id="' + ctx.hid + k + '"' : '';
+        return '<h' + vis + id + db + (top && k === 0 ? ' class="ut"' : '') + '>' + inline(b.text, ctx) + '</h' + vis + '>';
+      }
+      case 'p': {
+        var pc = paraClass(b.text);
+        return '<p' + (pc ? ' class="' + pc + '"' : '') + db + '>' + inline(b.text, ctx) + '</p>';
+      }
+      case 'ul': case 'ol': return renderList(b, ctx, db);
+      case 'table': return renderTable(b, ctx, db);
+      case 'quote': return renderQuote(b, ctx, db);
+      case 'code': {
+        var prose = !b.lang || /^(text|txt|plain|md|markdown|none)$/i.test(b.lang);
+        return '<div class="code"' + db + '><div class="cb"><span>' + esc(b.lang && !prose ? b.lang : 'Mẫu văn bản') +
+          '</span><button type="button" data-act="copy">Sao chép</button></div><pre' + (prose ? ' class="wrap"' : '') +
+          '><code>' + esc(b.text) + '</code></pre></div>';
+      }
+      case 'hr': return '<hr' + db + '>';
+      case 'refs': return renderRefs(ctx, db);
+    }
+    return '';
+  }
+
+  function renderList(b, ctx, db) {
+    var h = '<' + b.t + (b.t === 'ol' && b.start !== 1 ? ' start="' + b.start + '"' : '') + (b.loose ? ' class="loose"' : '') + db + '>';
+    b.items.forEach(function (it) {
+      var cls = it.task != null ? 'task' : '', inner = '';
+      it.blocks.forEach(function (x, j) {
+        if (j === 0 && x.t === 'p' && !b.loose) {
+          var pc = paraClass(x.text);
+          if (pc) cls += (cls ? ' ' : '') + pc;
+          inner += inline(x.text, ctx);
+        } else inner += renderBlock(x, j, ctx, false);
+      });
+      if (it.task != null) inner = '<span class="box' + (it.task ? ' on' : '') + '" aria-hidden="true"></span>' + inner;
+      h += '<li' + (cls ? ' class="' + cls + '"' : '') + '>' + inner + '</li>';
+    });
+    return h + '</' + b.t + '>';
+  }
+
+  var NUMERIC = /^[\s\d.,:%+\-–—~≈x×$€£¥₫()\/]*\d[\s\d.,:%+\-–—~≈x×$€£¥₫()\/kKmMtTbB]*$/;
+  function tableShape(b, refs) {
+    var n = b.head.length;
+    var hp = b.head.map(function (c) { return stripInline(c, refs); });
+    if (!b.rows.length) return { n: n, hp: hp, mode: 'tpl', tcol: 0 };
+    var cp = b.rows.map(function (r) { return r.map(function (c) { return stripInline(c, refs); }); });
+    var colMax = hp.map(function (h, j) { var m = h.length; cp.forEach(function (r) { if (r[j].length > m) m = r[j].length; }); return m; });
+    var num = 0, cells = 0;
+    cp.forEach(function (r) { for (var j = 1; j < n; j++) if (r[j].trim()) { cells++; if (NUMERIC.test(r[j])) num++; } });
+    var mode = 'stack';
+    if ((n <= 2 && colMax[0] <= 40) || (n <= 4 && colMax.every(function (x) { return x <= 22; }))) mode = 'plain';
+    else if (n >= 3 && cells && num / cells >= 0.6 && colMax.slice(1).every(function (x) { return x <= 14; })) mode = 'scroll';
+    var tcol = (n > 2 && (/^(#|stt|tt|no\.?|số|so)$/i.test(hp[0].trim()) || cp.every(function (r) { return /^\d{1,3}[.)]?$/.test(r[0].trim()); }))) ? 1 : 0;
+    return { n: n, hp: hp, cp: cp, mode: mode, tcol: tcol };
+  }
+  function al(a) { return a ? ' style="text-align:' + a + '"' : ''; }
+  function renderTable(b, ctx, db) {
+    var sh = tableShape(b, ctx.refs);
+    if (sh.mode === 'tpl') {
+      return '<div class="tpl"' + db + '><p class="tpl-h">Mẫu để điền · ' + sh.n + ' mục</p><ol>' +
+        b.head.map(function (c) { return '<li>' + inline(c, ctx) + '</li>'; }).join('') + '</ol></div>';
+    }
+    var h = '<div class="tw tw-' + sh.mode + '"' + db + '><div class="ts"><table class="' + sh.mode + '"><thead><tr>';
+    b.head.forEach(function (c, j) { h += '<th' + al(b.align[j]) + '>' + inline(c, ctx) + '</th>'; });
+    h += '</tr></thead><tbody>';
+    b.rows.forEach(function (r) {
+      h += '<tr>';
+      r.forEach(function (c, j) {
+        var cls = '';
+        if (sh.mode === 'stack') cls = j === sh.tcol ? ' class="tt"' : (sh.tcol === 1 && j === 0 ? ' class="tn"' : '');
+        h += '<td' + cls + (sh.mode !== 'stack' ? al(b.align[j]) : '') + ' data-l="' + esc(sh.hp[j]) + '">' + inline(c, ctx) + '</td>';
+      });
+      h += '</tr>';
+    });
+    h += '</tbody></table></div>';
+    if (sh.mode !== 'plain') h += '<button class="tx" type="button" data-act="grid">Xem dạng bảng đầy đủ</button>';
+    return h + '</div>';
+  }
+
+  var R_TURN1 = /^\*\*([^*\n]{1,24}?)\s*[:：]\s*\*\*\s*([\s\S]*)$/;
+  var R_TURN2 = /^\*\*([^*\n]{1,24}?)\*\*\s*[:：]\s*([\s\S]*)$/;
+  function renderQuote(b, ctx, db) {
+    var kids = b.blocks;
+    if (kids.length && kids.every(function (x) { return x.t === 'p'; })) {
+      var lines = [];
+      kids.forEach(function (p) { p.text.split('\n').forEach(function (l) { lines.push(l.replace(/(\\| {2,})$/, '')); }); });
+      var turns = [], ok = true;
+      for (var i = 0; i < lines.length; i++) {
+        var l = lines[i], m = R_TURN1.exec(l) || R_TURN2.exec(l);
+        if (m && words(m[1]) <= 3 && !calloutKind(m[1])) turns.push({ who: m[1].trim(), text: m[2] });
+        else if (turns.length) turns[turns.length - 1].text += '\n' + l;
+        else { ok = false; break; }
+      }
+      if (ok && turns.length && (turns.length >= 2 || SPEAKERS[fold(turns[0].who)])) {
+        var who = [], h = '<div class="dlg"' + db + '>';
+        turns.forEach(function (t) {
+          var sidx = who.indexOf(t.who);
+          if (sidx < 0) { who.push(t.who); sidx = who.length - 1; }
+          h += '<p class="turn s' + Math.min(sidx, 3) + '"><b class="who">' + esc(t.who) + '</b>' + inline(t.text, ctx) + '</p>';
+        });
+        return h + '</div>';
+      }
+      if (kids.length === 1) {
+        var pc = paraClass(kids[0].text);
+        if (pc.indexOf('co') === 0) return '<div class="' + pc + '"' + db + '>' + inline(kids[0].text, ctx) + '</div>';
+      }
+    }
+    return '<blockquote' + db + '>' + kids.map(function (x, j) { return renderBlock(x, j, ctx, false); }).join('') + '</blockquote>';
+  }
+
+  function renderRefs(ctx, db) {
+    var keys = Object.keys(ctx.refs).sort(function (a, b) { return a.localeCompare(b, 'vi', { numeric: true }); });
+    var h = '<ol class="refs"' + db + '>';
+    keys.forEach(function (k) {
+      var r = ctx.refs[k], u = safeUrl(r.url), dom = u && u.charAt(0) !== '#' ? domainOf(u) : '';
+      h += '<li id="ref-' + slugify(k, 40) + '"><span class="rk">' + esc(r.label) + '</span>' +
+        (u && dom ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(r.title || u) + '</a>' : esc(r.title || r.url)) +
+        (dom ? ' <span class="rd">' + esc(dom) + '</span>' : '') + '</li>';
+    });
+    return h + '</ol>';
+  }
+
+  // ---------- dựng sách ----------
+  function sumWords(blocks, refs) { var n = 0; blocks.forEach(function (b) { n += words(plainOf(b, refs)); }); return n; }
+  function trimHr(blocks) {
+    var s = 0, e = blocks.length;
+    while (s < e && blocks[s].t === 'hr') s++;
+    while (e > s && blocks[e - 1].t === 'hr') e--;
+    return blocks.slice(s, e);
+  }
+  function isHeading(b, level) { return b.t === 'h' && b.level === level; }
+
+  // dòng ngắn ngay dưới tên sách kiểu "Dec 17, 2026 · @Tên" hay "Tác giả: ..." là dòng tác giả, không phải mô tả
+  var R_DATE = /\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? \d{1,2},? \d{4}\b|\b\d{1,2}[\/.-]\d{1,2}[\/.-]\d{2,4}\b|\b\d{4}-\d{2}-\d{2}\b|\bngày \d{1,2}\b|\btháng \d{1,2}\b/i;
+  function isByline(s) {
+    if (!s || s.length > 100) return false;
+    return R_DATE.test(s) || /(^|\s)@\S/.test(s) || /^(by|bởi|tác giả|author|người viết)\b/i.test(s);
+  }
+  function parseBook(raw, opt) {
+    opt = opt || {};
+    var t0 = Date.now();
+    var text = String(raw == null ? '' : raw).replace(/^﻿/, '').replace(/\r\n?/g, '\n');
+    if (text.normalize) text = text.normalize('NFC');
+    var fmr = splitFrontMatter(text), fm = fmr.fm;
+    var lines = fmr.body.split('\n').map(function (l) {
+      return l.charAt(0) === '\t' ? l.replace(/^\t+/, function (t) { return new Array(t.length * 4 + 1).join(' '); }) : l;
+    });
+    var defs = extractDefs(lines), refs = defs.refs;
+    var all = parseBlocks(defs.lines, 0, defs.lines.length);
+    var cnt = [0, 0, 0, 0, 0, 0, 0];
+    all.forEach(function (b) { if (b.t === 'h') cnt[b.level]++; });
+
+    var title = String(fm.title || fm.tieu_de || '').trim();
+    var chapLevel;
+    if (cnt[1] >= 2) chapLevel = 1;
+    else {
+      if (cnt[1] === 1) {
+        var h1 = -1;
+        for (var a = 0; a < all.length; a++) if (isHeading(all[a], 1)) { h1 = a; break; }
+        if (!title) title = stripInline(all[h1].text, refs);
+        all.splice(h1, 1);
+      }
+      chapLevel = cnt[2] ? 2 : cnt[3] ? 3 : cnt[4] ? 4 : 0;
+    }
+    if (!title) title = prettyName(opt.fileName) || 'Tài liệu không tên';
+    var lvl = chapLevel || 2;
+
+    var fc = -1;
+    if (chapLevel) for (var f = 0; f < all.length; f++) if (isHeading(all[f], chapLevel)) { fc = f; break; }
+    var pre = fc < 0 ? all.slice() : all.slice(0, fc);
+    var rest = fc < 0 ? [] : all.slice(fc);
+    var subtitle = String(fm.subtitle || fm.mo_ta || fm.description || '').trim();
+    var byline = String(fm.author || fm.tac_gia || '').trim();
+    pre = trimHr(pre);
+    if (pre.length && pre[0].t === 'p' && isByline(stripInline(pre[0].text, refs))) {
+      byline = byline || stripInline(pre[0].text, refs);
+      pre = trimHr(pre.slice(1));
+    }
+    if (!subtitle && pre.length && pre[0].t === 'p') {
+      var p0 = stripInline(pre[0].text, refs);
+      if (p0.length <= 320) { subtitle = p0; pre = trimHr(pre.slice(1)); }
+    }
+
+    var chapters = [], cur = null;
+    rest.forEach(function (b) {
+      if (isHeading(b, chapLevel)) { cur = { title: stripInline(b.text, refs), blocks: [b] }; chapters.push(cur); }
+      else cur.blocks.push(b);
+    });
+    if (pre.length) {
+      var preTitle = chapters.length ? 'Mở đầu' : 'Nội dung';
+      chapters.unshift({ title: preTitle, blocks: [{ t: 'h', level: lvl, text: preTitle, synth: true }].concat(pre) });
+    }
+    var TOC = /^(muc luc|table of contents|contents)$/;
+    var hasRefs = Object.keys(refs).length > 0, refsPlaced = false;
+    chapters = chapters.filter(function (c) {
+      var body = trimHr(c.blocks.slice(1));
+      if (TOC.test(fold(c.title).replace(/[^a-z ]/g, '').trim()) && body.every(function (b) { return b.t === 'ul' || b.t === 'ol' || b.t === 'p'; }) && body.length <= 3) return false;
+      if (!body.length) {
+        if (hasRefs && !refsPlaced && /nguon|link|tham khao|reference|source|trich dan/.test(fold(c.title))) {
+          c.blocks = [c.blocks[0], { t: 'refs' }]; refsPlaced = true; return true;
+        }
+        return false;
+      }
+      c.blocks = [c.blocks[0]].concat(body);
+      return true;
+    });
+    var refsChapter = chapters.some(function (c) { return /nguon|link|tham khao|reference|source|trich dan/.test(fold(c.title)); });
+    if (hasRefs && !refsPlaced && !refsChapter) chapters.push({ title: 'Nguồn tham khảo', blocks: [{ t: 'h', level: lvl, text: 'Nguồn tham khảo', synth: true }, { t: 'refs' }] });
+
+    var units = [];
+    function pushUnit(blocks, title2, ci, cont) {
+      units.push({ title: title2, blocks: blocks, ci: ci, cont: cont });
+    }
+    function split(blocks, level, ci, cont, limit) {
+      var groups = [[]];
+      blocks.forEach(function (b) { if (isHeading(b, level)) groups.push([b]); else groups[groups.length - 1].push(b); });
+      var intro = groups.shift();
+      var introWords = sumWords(intro.slice(1), refs);
+      if (groups.length && introWords < MERGE_INTRO) groups[0] = intro.concat(groups[0]);
+      else if (intro.length) { pushUnit(intro, stripInline(intro[0].text || '', refs), ci, cont); cont = true; }
+      groups.forEach(function (g, gi) {
+        var head = g.filter(function (b) { return isHeading(b, level); })[0] || g[0];
+        var gt = stripInline(head.text || '', refs);
+        var w = sumWords(g, refs);
+        if (w > limit * 1.6 && level < 6 && g.some(function (b) { return isHeading(b, level + 1); })) split(g, level + 1, ci, cont || gi > 0, limit);
+        else pushUnit(g, gt, ci, cont || gi > 0);
+      });
+    }
+    chapters.forEach(function (c, ci) {
+      var w = sumWords(c.blocks, refs);
+      if (chapLevel && w > SPLIT_WORDS && chapLevel < 6 && c.blocks.some(function (b) { return isHeading(b, chapLevel + 1); })) split(c.blocks, chapLevel + 1, ci, false, SPLIT_WORDS);
+      else pushUnit(c.blocks, c.title, ci, false);
+    });
+
+    var seen = {}, total = 0;
+    units.forEach(function (u, idx) {
+      u.idx = idx;
+      u.chap = chapters[u.ci].title;
+      var id = slugify(u.title, 48);
+      if (seen[id]) { var n = 2; while (seen[id + '-' + n]) n++; id = id + '-' + n; }
+      seen[id] = 1;
+      u.id = id;
+      u.words = sumWords(u.blocks, refs);
+      u.start = total;
+      total += u.words;
+      u.heads = [];
+      u.blocks.forEach(function (b, k) {
+        if (b.t === 'h' && k > 0) u.heads.push({ lvl: b.level, text: stripInline(b.text, refs), b: k });
+      });
+      u.html = null;
+    });
+    var chMeta = chapters.map(function (c, ci) {
+      return { title: c.title, units: units.filter(function (u) { return u.ci === ci; }).map(function (u) { return u.idx; }) };
+    });
+    return {
+      v: 1, id: opt.id || slugify(title), title: title, subtitle: subtitle, byline: byline, fm: fm,
+      refs: refs, notes: defs.notes, chapLevel: lvl, chapters: chMeta, units: units,
+      words: total, chars: text.length, minutes: Math.max(1, Math.round(total / WPM)),
+      heads: chMeta.map(function (c) { return c.title; }), ms: Date.now() - t0
+    };
+  }
+
+  function ctxFor(book, u) {
+    return { refs: book.refs, notes: book.notes, chapLevel: book.chapLevel, hid: 'h' + u.idx + '-' };
+  }
+  function renderUnit(book, u) {
+    if (typeof u === 'number') u = book.units[u];
+    if (u.html) return u.html;
+    var ctx = ctxFor(book, u), h = '';
+    if (u.cont) h += '<p class="chap-label">' + esc(u.chap) + '</p>';
+    var subLvl = null;
+    u.heads.forEach(function (x) { if (subLvl == null || x.lvl < subLvl) subLvl = x.lvl; });
+    var subs = u.heads.filter(function (x) { return x.lvl === subLvl; });
+    u.blocks.forEach(function (b, k) {
+      h += renderBlock(b, k, ctx, true);
+      if (k === 0 && b.t === 'h' && subs.length >= 3) {
+        h += '<nav class="org" aria-label="Các mục trong phần này"><p>Trong phần này</p><ol>' + subs.map(function (s) {
+          return '<li><a href="#' + ctx.hid + s.b + '" data-to="' + s.b + '">' + esc(s.text) + '</a></li>';
+        }).join('') + '</ol></nav>';
+      }
+    });
+    u.html = h;
+    return h;
+  }
+  function unitPlain(book, u) {
+    if (typeof u === 'number') u = book.units[u];
+    if (!u.plain) u.plain = u.blocks.map(function (b) { return b.t === 'refs' ? '' : plainOf(b, book.refs); });
+    return u.plain;
+  }
+  function renderInline(book, text) { return inline(text, { refs: book.refs, notes: book.notes }); }
+
+  // ---------- thẻ ôn tập (tự trích, không AI) ----------
+  var SKIP_CARDS = /nguon|tham khao|phu luc|source|reference|appendix|cach dung|muc luc|link|quy uoc/;
+  function trimList(b) {
+    if ((b.t === 'ul' || b.t === 'ol') && b.items.length > 6) return { t: b.t, start: b.start, loose: b.loose, items: b.items.slice(0, 6) };
+    return b;
+  }
+  function extractCards(book) {
+    if (book.cards) return book.cards;
+    var out = [], seen = {};
+    book.units.forEach(function (u) {
+      if (SKIP_CARDS.test(fold(u.chap)) || SKIP_CARDS.test(fold(u.title))) return;
+      var ctx = ctxFor(book, u);
+      function add(kind, front, back, k, hint) {
+        front = String(front).replace(/[\s:：.]+$/, '').trim();
+        if (front.length < 3 || !back) return;
+        var id = hash(u.id + '|' + kind + '|' + front);
+        if (seen[id]) return;
+        seen[id] = 1;
+        out.push({ id: id, u: u.idx, b: k, kind: kind, front: front, back: back, hint: hint || '' });
+      }
+      function lead(text, k) {
+        var m = /^\*\*([^*\n]+?)\*\*\s*[:：.–—-]?\s*([\s\S]+)$/.exec(String(text).trim());
+        if (!m) return;
+        var f = stripInline(m[1], book.refs), r = stripInline(m[2], book.refs);
+        if (words(f) >= 3 && words(r) >= 5 && f.length <= 180 && !calloutKind(f)) add('b', f, inline(m[2], ctx), k, u.title);
+      }
+      u.blocks.forEach(function (b, k) {
+        if (b.t === 'h' && k > 0) {
+          var nx = u.blocks[k + 1];
+          if (nx && (nx.t === 'p' || nx.t === 'ul' || nx.t === 'ol' || nx.t === 'quote') && words(plainOf(nx, book.refs)) >= 8) {
+            add('h', stripInline(b.text, book.refs), renderBlock(trimList(nx), 0, ctx, false), k, u.title);
+          }
+        } else if (b.t === 'p') lead(b.text, k);
+        else if (b.t === 'ul' || b.t === 'ol') b.items.forEach(function (it) { if (it.blocks[0] && it.blocks[0].t === 'p') lead(it.blocks[0].text, k); });
+        else if (b.t === 'table' && b.rows.length >= 2) {
+          var sh = tableShape(b, book.refs);
+          if (sh.mode === 'scroll' || sh.mode === 'tpl') return;
+          b.rows.forEach(function (r, ri) {
+            var f = sh.cp[ri][sh.tcol];
+            if (f.length < 2 || f.length > 140) return;
+            var parts = '';
+            r.forEach(function (c, j) {
+              if (j === sh.tcol || (sh.tcol === 1 && j === 0) || !String(c).trim()) return;
+              parts += '<p><b>' + esc(sh.hp[j]) + ':</b> ' + inline(c, ctx) + '</p>';
+            });
+            if (parts) add('t', f, parts, k, sh.hp[sh.tcol]);
+          });
+        }
+      });
+    });
+    book.cards = out;
+    return out;
+  }
+
+  // ---------- phân loại theo chủ đề và loại (luật từ khoá) ----------
+  var DEFAULT_RULES = {
+    topics: [
+      { name: 'Bán hàng', kw: ['sales', 'bán hàng', 'cold call', 'cold email', 'telesales', 'khách hàng', 'chốt', 'objection', 'phản đối', 'prospect', 'prospecting', 'pipeline', 'deal', 'đàm phán', 'B2B', 'SDR', 'báo giá', 'demo', 'gọi điện', 'next step'] },
+      { name: 'YouTube & nội dung', kw: ['youtube', 'video', 'kênh', 'thumbnail', 'tiêu đề', 'title', 'kịch bản', 'creator', 'shorts', 'content', 'viral', 'tiktok', 'podcast', 'packaging'] },
+      { name: 'Marketing', kw: ['marketing', 'quảng cáo', 'ads', 'thương hiệu', 'brand', 'SEO', 'email marketing', 'funnel', 'phễu', 'landing page', 'chiến dịch', 'facebook'] },
+      { name: 'Quản trị & vận hành', kw: ['quản trị', 'vận hành', 'quy trình', 'OKR', 'KPI', 'nhân sự', 'lãnh đạo', 'quản lý', 'đội ngũ', 'chiến lược', 'tài chính', 'tuyển dụng'] },
+      { name: 'AI & công nghệ', kw: ['AI', 'chatgpt', 'claude', 'GPT', 'prompt', 'automation', 'tự động hóa', 'tự động hoá', 'phần mềm', 'SaaS', 'công nghệ', 'dữ liệu'] },
+      { name: 'Phát triển bản thân', kw: ['thói quen', 'năng suất', 'tư duy', 'kỹ năng', 'học tập', 'sức khỏe', 'sức khoẻ', 'tâm lý', 'giao tiếp', 'đọc sách'] }
+    ],
+    types: [
+      { name: 'Cẩm nang', kw: ['cẩm nang', 'handbook', 'playbook', 'hướng dẫn', 'guide', 'sổ tay'] },
+      { name: 'Tóm tắt sách', kw: ['tóm tắt sách', 'book summary', 'tóm tắt', 'summary'] },
+      { name: 'Nghiên cứu', kw: ['nghiên cứu', 'research', 'báo cáo', 'report', 'phân tích'] },
+      { name: 'Checklist', kw: ['checklist', 'danh sách kiểm tra'] },
+      { name: 'Framework', kw: ['framework', 'khung'] },
+      { name: 'Kịch bản', kw: ['kịch bản', 'script'] }
+    ],
+    fallbackTopic: 'Khác',
+    fallbackType: 'Tài liệu'
+  };
+  function countRe(s, re) { re.lastIndex = 0; var n = 0; while (re.exec(s)) n++; return n; }
+  function bestMatch(list, title, sub, heads) {
+    var ft = ' ' + fold(title) + ' ', fs = ' ' + fold(sub) + ' ', fh = ' ' + fold(heads) + ' ';
+    var name = '', best = 0;
+    list.forEach(function (c) {
+      var sc = 0;
+      (c.kw || []).forEach(function (k) {
+        var re;
+        if (/[A-Z]/.test(k)) {
+          re = new RegExp('(^|[^A-Za-z0-9])' + escRe(k) + '(?![A-Za-z0-9])', 'g');
+          sc += 6 * countRe(title, re) + 3 * countRe(sub, re) + Math.min(8, countRe(heads, re));
+        } else {
+          re = new RegExp('(^|[^a-z0-9])' + escRe(fold(k)) + '(?![a-z0-9])', 'g');
+          sc += 6 * countRe(ft, re) + 3 * countRe(fs, re) + Math.min(8, countRe(fh, re));
+        }
+      });
+      if (sc > best) { best = sc; name = c.name; }
+    });
+    return best >= 2 ? name : '';
+  }
+  function classify(info, rules) {
+    rules = rules || DEFAULT_RULES;
+    var fm = info.fm || {};
+    var pick = function (v) { return Array.isArray(v) ? v[0] : v; };
+    var topic = pick(fm.chu_de || fm.category || fm.topic || fm.danh_muc) || info.folder || '';
+    var type = pick(fm.loai || fm.type) || '';
+    var title = info.title || '', sub = info.subtitle || '', heads = (info.heads || []).join(' \n ');
+    if (!topic) topic = bestMatch(rules.topics, title, sub, heads) || rules.fallbackTopic;
+    if (!type) type = bestMatch(rules.types, title, sub, '') || rules.fallbackType;
+    return { topic: String(topic).trim(), type: String(type).trim() };
+  }
+
+  root.MD = {
+    version: 2, WPM: WPM,
+    parseBook: parseBook, renderUnit: renderUnit, unitPlain: unitPlain, renderInline: renderInline,
+    extractCards: extractCards, classify: classify, rules: DEFAULT_RULES,
+    fold: fold, slugify: slugify, esc: esc, words: words, hash: hash, stripInline: stripInline,
+    safeUrl: safeUrl, domainOf: domainOf, prettyName: prettyName
+  };
+})(typeof window !== 'undefined' ? window : this);
+
+</script>
+<script>
+/* app.js: thư viện, trang sách, trình đọc, ôn tập, thêm sách, đồng bộ.
+   Chạy sau md.js. Không dùng thư viện ngoài, không dùng AI. */
+(function () {
+  'use strict';
+  const MD = window.MD;
+  if (!MD) return;
+  const $ = (id) => document.getElementById(id);
+  const esc = MD.esc, fold = MD.fold;
+  const DAY = 86400000, WPM = MD.WPM;
+  const INTERVALS = [0, 1, 3, 7, 16, 35]; // số ngày chờ theo hộp Leitner
+  const body = document.body, root = document.documentElement;
+  const rc = $('rc');
+  const ACT = {};
+
+  // ---------- tiện ích ----------
+  const str = (v, n) => (typeof v === 'string' ? v.slice(0, n || 300) : '');
+  const num = (v) => (typeof v === 'number' && isFinite(v) ? v : 0);
+  const arrStr = (v, max, n) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string').slice(0, max).map((x) => x.slice(0, n || 200)) : []);
+  const isId = (s) => typeof s === 'string' && /^[a-z0-9][a-z0-9-]{0,79}$/.test(s);
+  const isAsset = (s) => typeof s === 'string' && /^[A-Za-z0-9_-]{8,80}$/.test(s);
+  const mins = (w) => Math.max(1, Math.round(w / WPM));
+  const byName = (a, b) => a.localeCompare(b, 'vi');
+  const fmtNum = (n) => { try { return Number(n).toLocaleString('vi-VN'); } catch (e) { return String(n); } };
+  const reduceMotion = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const idle = window.requestIdleCallback ? (f) => requestIdleCallback(f, { timeout: 800 }) : (f) => setTimeout(f, 120);
+  const errMsg = (e) => str(e && (e.message || e.code) || '', 160);
+
+  // ---------- lưu cục bộ (có thể bị chặn: luôn bọc try) ----------
+  const LS = {
+    get(k, d) { try { const v = localStorage.getItem('eb1:' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem('eb1:' + k, JSON.stringify(v)); } catch (e) { /* đầy hoặc bị chặn */ } },
+    del(k) { try { localStorage.removeItem('eb1:' + k); } catch (e) { /* bỏ qua */ } },
+    keys(prefix) {
+      const out = [];
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && k.indexOf('eb1:' + prefix) === 0) out.push(k.slice(4 + prefix.length));
+        }
+      } catch (e) { /* bỏ qua */ }
+      return out;
+    }
+  };
+
+  // IndexedDB: giữ nội dung sách đã thêm để mở nhanh, đọc được khi mất mạng
+  const IDB = (function () {
+    let p = null;
+    function open() {
+      if (p) return p;
+      p = new Promise((res, rej) => {
+        try {
+          const r = indexedDB.open('eb1', 1);
+          r.onupgradeneeded = () => r.result.createObjectStore('books');
+          r.onsuccess = () => res(r.result);
+          r.onerror = () => rej(r.error);
+          r.onblocked = () => rej(new Error('blocked'));
+        } catch (e) { rej(e); }
+      });
+      p.catch(() => {});
+      return p;
+    }
+    function tx(mode, fn) {
+      return open().then((db) => new Promise((res, rej) => {
+        const t = db.transaction('books', mode), st = t.objectStore('books');
+        let out;
+        const r = fn(st);
+        if (r) r.onsuccess = () => { out = r.result; };
+        t.oncomplete = () => res(out);
+        t.onerror = t.onabort = () => rej(t.error);
+      }));
+    }
+    return {
+      get: (k) => tx('readonly', (s) => s.get(k)).catch(() => undefined),
+      put: (k, v) => tx('readwrite', (s) => s.put(v, k)).then(() => true, () => false),
+      del: (k) => tx('readwrite', (s) => s.delete(k)).catch(() => {})
+    };
+  })();
+
+  // ---------- trạng thái ----------
+  const DEF_SET = { fs: 18, lh: 1.65, ff: 'serif', th: 'auto', mode: 'scroll', cite: true, ts: 0 };
+  function cleanSet(x) {
+    const s = Object.assign({}, DEF_SET);
+    if (!x || typeof x !== 'object') return s;
+    if (typeof x.fs === 'number' && x.fs >= 14 && x.fs <= 28) s.fs = Math.round(x.fs);
+    if ([1.5, 1.65, 1.8].indexOf(x.lh) >= 0) s.lh = x.lh;
+    if (x.ff === 'sans' || x.ff === 'serif') s.ff = x.ff;
+    if (['auto', 'light', 'sepia', 'dark'].indexOf(x.th) >= 0) s.th = x.th;
+    if (x.mode === 'paged' || x.mode === 'scroll') s.mode = x.mode;
+    if (typeof x.cite === 'boolean') s.cite = x.cite;
+    s.ts = num(x.ts);
+    return s;
+  }
+  function cleanReg(x) {
+    const out = {};
+    if (!x || typeof x !== 'object') return out;
+    Object.keys(x).forEach((id) => {
+      const d = x[id];
+      if (!isId(id) || !d || typeof d !== 'object') return;
+      const o = {
+        id, title: str(d.title, 300), subtitle: str(d.subtitle, 400), byline: str(d.byline, 120), file: str(d.file, 200),
+        asset: isAsset(d.asset) ? d.asset : '', sha: str(d.sha, 40), size: num(d.size), words: num(d.words),
+        minutes: num(d.minutes), chapters: num(d.chapters), heads: arrStr(d.heads, 60, 200), added: num(d.added), ts: num(d.ts)
+      };
+      if (d.ov && typeof d.ov === 'object') o.ov = { topic: str(d.ov.topic, 60), type: str(d.ov.type, 60) };
+      if (d.fm && typeof d.fm === 'object' && !Array.isArray(d.fm)) o.fm = d.fm;
+      out[id] = o;
+    });
+    return out;
+  }
+
+  const S = {
+    builtin: [], local: [], reg: cleanReg(LS.get('reg', {})), lib: [], byId: {}, libReady: false,
+    ov: LS.get('ov', {}) || {}, metac: LS.get('metac', {}) || {},
+    pos: {}, srs: {}, books: {},
+    set: cleanSet(LS.get('settings', null)),
+    fTopic: str(LS.get('fTopic', ''), 60), fType: str(LS.get('fType', ''), 60), q: '',
+    scroll: { lib: 0, book: 0 }, bookId: '', pending: null, dlg: null, toastFn: null, swiped: false, ovKind: '', lastQ: '', cardsBook: null
+  };
+  S.local = (LS.get('imports', []) || []).filter((d) => d && isId(d.id));
+  let dev = str(LS.get('dev', ''), 20);
+  if (!dev) { dev = Math.random().toString(36).slice(2, 10); LS.set('dev', dev); }
+  let view = '';
+  const BOOT = Date.now();
+
+  function cleanPos(x) {
+    if (!x || typeof x !== 'object') return null;
+    return {
+      u: Math.max(0, num(x.u) | 0), uid: str(x.uid, 80), b: Math.max(0, num(x.b) | 0),
+      r: Math.min(1, Math.max(0, num(x.r))), pct: Math.min(1, Math.max(0, num(x.pct))),
+      ut: str(x.ut, 200), snip: str(x.snip, 200), ts: num(x.ts), dev: str(x.dev, 20), done: arrStr(x.done, 3000, 80)
+    };
+  }
+  function getPos(id) {
+    if (!(id in S.pos)) S.pos[id] = cleanPos(LS.get('pos:' + id, null));
+    return S.pos[id];
+  }
+  function putPos(id, p) {
+    S.pos[id] = p;
+    LS.set('pos:' + id, p);
+    Cloud.savePos(id);
+  }
+  function getSrs(id) {
+    if (!(id in S.srs)) {
+      const x = LS.get('srs:' + id, null);
+      S.srs[id] = x && x.c && typeof x.c === 'object' ? { c: x.c, ts: num(x.ts) } : { c: {}, ts: 0 };
+    }
+    return S.srs[id];
+  }
+  function putSrs(id) {
+    LS.set('srs:' + id, S.srs[id]);
+    Cloud.saveSrs(id);
+  }
+  function dueCount(id) {
+    const s = getSrs(id), now = Date.now();
+    let n = 0;
+    for (const k in s.c) if (Array.isArray(s.c[k]) && num(s.c[k][1]) <= now) n++;
+    return n;
+  }
+
+  // ---------- màu bìa theo chủ đề ----------
+  const TOPIC_COLOR = {
+    'Bán hàng': '#a4161a', 'YouTube & nội dung': '#0b4f8a', 'Marketing': '#8d0f4f', 'Quản trị & vận hành': '#1d3557',
+    'AI & công nghệ': '#0f5e6b', 'Phát triển bản thân': '#2d6a4f', 'Khác': '#3d4a5c'
+  };
+  const PALETTE = ['#0b4f8a', '#a4161a', '#1d3557', '#6b2737', '#0f5e6b', '#7a4e00', '#2b2d42', '#8d0f4f', '#3d4a5c', '#264653'];
+  const colorFor = (t) => TOPIC_COLOR[t] || PALETTE[parseInt(MD.hash(String(t)), 36) % PALETTE.length];
+
+  // ---------- danh mục sách ----------
+  function ovFor(id) {
+    const r = S.reg[id];
+    const o = r && r.ov ? r.ov : (S.ov[id] || {});
+    return { topic: str(o.topic, 60).trim(), type: str(o.type, 60).trim() };
+  }
+  function mkMeta(d, kind) {
+    const fm = d.fm && typeof d.fm === 'object' && !Array.isArray(d.fm) ? d.fm : {};
+    const m = {
+      id: d.id, kind, file: str(d.file, 200), folder: str(d.folder, 80), fm,
+      title: str(d.title, 300) || MD.prettyName(d.file) || d.id, subtitle: str(d.subtitle, 400), byline: str(d.byline, 120),
+      heads: arrStr(d.heads, 60, 200), words: num(d.words), minutes: num(d.minutes), chapters: num(d.chapters),
+      src: str(d.src, 300), asset: isAsset(d.asset) ? d.asset : '', sha: str(d.sha, 40), size: num(d.size), added: num(d.added)
+    };
+    const mc = S.metac[m.id];
+    if (kind === 'builtin' && mc && mc.sha === m.sha && mc.mv === MD.version && mc.v) Object.assign(m, mc.v);
+    if (!m.minutes) m.minutes = mins(m.words);
+    const cls = MD.classify({ title: m.title, subtitle: m.subtitle, heads: m.heads, fm: m.fm, folder: m.folder });
+    const ov = ovFor(m.id);
+    m.topic = ov.topic || cls.topic;
+    m.type = ov.type || cls.type;
+    m.color = colorFor(m.topic);
+    return m;
+  }
+  function rebuildLib() {
+    const map = {};
+    S.builtin.forEach((d) => { if (d && isId(d.id)) map[d.id] = mkMeta(d, 'builtin'); });
+    S.local.forEach((d) => { map[d.id] = mkMeta(d, 'local'); });
+    Object.keys(S.reg).forEach((id) => { const d = S.reg[id]; if (d.asset) map[id] = mkMeta(d, 'cloud'); });
+    S.byId = map;
+    S.lib = Object.keys(map).map((k) => map[k]).sort((a, b) => byName(a.title, b.title));
+    if (S.pending && map[S.pending.id]) { S.pending = null; route(); }
+  }
+  // bản một file (github/index.html) nhúng sẵn danh mục và nội dung sách vào trang, không cần tải thêm file
+  const EMBED = window.EBOOK_DATA && Array.isArray(window.EBOOK_DATA.library) ? window.EBOOK_DATA : null;
+  function loadLibrary() {
+    if (EMBED) { S.builtin = EMBED.library; return Promise.resolve(); }
+    return fetch('library.json', { cache: 'no-cache' })
+      .then((r) => (r.ok ? r.json() : []))
+      .catch(() => [])
+      .then((list) => { S.builtin = Array.isArray(list) ? list : (list && Array.isArray(list.books) ? list.books : []); });
+  }
+
+  // nạp và chuyển sách (giữ tối đa 2 cuốn đã chuyển trong bộ nhớ)
+  const loadingBooks = {};
+  function getText(m) {
+    if (m.kind === 'builtin') {
+      if (EMBED && typeof EMBED.books[m.id] === 'string') return Promise.resolve(EMBED.books[m.id]);
+      return fetch(m.src, { cache: 'no-cache' }).then((r) => {
+        if (!r.ok) throw new Error('Không tải được file sách (mã ' + r.status + ')');
+        return r.text();
+      });
+    }
+    return IDB.get('t:' + m.id).then((rec) => {
+      if (rec && rec.text && (!m.sha || rec.sha === m.sha)) return rec.text;
+      if (m.asset) {
+        return fetch('/_blob/' + m.asset).then((r) => {
+          if (!r.ok) throw new Error('Không tải được file sách (mã ' + r.status + ')');
+          return r.text();
+        }).then((t) => { IDB.put('t:' + m.id, { sha: m.sha, text: t }); return t; });
+      }
+      if (rec && rec.text) return rec.text;
+      throw new Error('Không còn nội dung sách trên máy này. Hãy thêm lại file.');
+    });
+  }
+  function loadBook(m) {
+    const c = S.books[m.id];
+    if (c && c.sha === m.sha) return Promise.resolve(c);
+    if (loadingBooks[m.id]) return loadingBooks[m.id];
+    const p = getText(m).then((text) => {
+      const book = MD.parseBook(text, { id: m.id, fileName: m.file });
+      book.sha = m.sha;
+      S.books[m.id] = book;
+      const keep = Object.keys(S.books);
+      if (keep.length > 2) keep.filter((k) => k !== m.id && (!R.book || k !== R.book.id)).slice(0, keep.length - 2).forEach((k) => { delete S.books[k]; });
+      refineMeta(m, book);
+      return book;
+    });
+    loadingBooks[m.id] = p;
+    p.then(() => { delete loadingBooks[m.id]; }, () => { delete loadingBooks[m.id]; });
+    return p;
+  }
+  function refineMeta(m, book) {
+    if (m.kind !== 'builtin') return;
+    const v = { title: book.title, subtitle: book.subtitle, byline: book.byline || '', words: book.words, minutes: book.minutes, heads: book.heads.slice(0, 60), chapters: book.chapters.length };
+    if (m.title === v.title && m.subtitle === v.subtitle && m.words === v.words && m.chapters === v.chapters) return;
+    S.metac[m.id] = { sha: m.sha, mv: MD.version, v };
+    LS.set('metac', S.metac);
+    rebuildLib();
+  }
+
+  // ---------- điều hướng bằng #ten (chỉ chữ, số, gạch nối) ----------
+  function go(hash) {
+    try {
+      history.pushState({ eb: ((history.state && history.state.eb) || 0) + 1 }, '', hash || '#');
+      route();
+    } catch (e) { location.hash = hash; }
+  }
+  function back(fallback) {
+    if (history.state && history.state.eb > 0) { history.back(); return; }
+    try { history.replaceState({ eb: 0 }, '', fallback || '#'); route(); } catch (e) { location.hash = fallback; }
+  }
+  let routed = null;
+  function route() {
+    routed = location.hash;
+    const m = /^#(b|r)-([a-z0-9-]{1,80})$/.exec(location.hash);
+    if (m && m[1] === 'r') return showReader(m[2]);
+    if (m && m[1] === 'b') return showBook(m[2]);
+    showLib();
+  }
+  window.addEventListener('popstate', route);
+  window.addEventListener('hashchange', () => { if (location.hash !== routed) route(); });
+
+  function waitFor(id) {
+    if (S.libReady && !Cloud.maybe) {
+      toast('Không tìm thấy cuốn sách này trong thư viện.');
+      try { history.replaceState({ eb: 0 }, '', '#'); } catch (e) { /* bỏ qua */ }
+      showLib();
+      return;
+    }
+    S.pending = { id };
+    showLib(true);
+    toast('Đang tìm sách…');
+  }
+
+  function setView(v, id) {
+    if (view === 'lib') S.scroll.lib = window.pageYOffset;
+    if (view === 'book') S.scroll.book = window.pageYOffset;
+    if (view === 'read' && v !== 'read') leaveReader();
+    view = v;
+    $('v-lib').hidden = v !== 'lib';
+    $('v-book').hidden = v !== 'book';
+    $('v-read').hidden = v !== 'read';
+    body.classList.toggle('reading', v === 'read');
+    body.classList.toggle('paged', v === 'read' && S.set.mode === 'paged');
+    body.classList.remove('bars-off', 'bars-on');
+    if (!$('ov').hidden) closeOv();
+    LS.set('last', { v: v === 'read' ? 'r' : v === 'book' ? 'b' : 'l', id: id || '', ts: Date.now() });
+  }
+
+  // ---------- thư viện ----------
+  function showLib(keepHash) {
+    const was = view;
+    setView('lib', '');
+    renderLib();
+    if (was !== 'lib') window.scrollTo(0, S.scroll.lib || 0);
+    if (!keepHash) S.pending = null;
+  }
+  function countBy(list, k) { const o = {}; list.forEach((m) => { o[m[k]] = (o[m[k]] || 0) + 1; }); return o; }
+  function renderLib() {
+    const lib = S.lib, topics = countBy(lib, 'topic'), types = countBy(lib, 'type');
+    $('libCount').textContent = lib.length
+      ? lib.length + ' cuốn · ' + Object.keys(topics).length + ' chủ đề'
+      : (S.libReady ? 'Chưa có sách nào. Bấm nút + (Thêm sách) để bắt đầu.' : 'Đang mở thư viện…');
+    if (S.fTopic && !topics[S.fTopic]) S.fTopic = '';
+    if (S.fType && !types[S.fType]) S.fType = '';
+    renderCloudNote();
+    renderHero();
+    renderDue();
+    $('chipsTopic').innerHTML = Object.keys(topics).length > 1 ? chips('ft', 'Tất cả', topics, S.fTopic, lib.length) : '';
+    $('chipsType').innerHTML = Object.keys(types).length > 1 ? chips('fy', 'Mọi loại', types, S.fType, lib.length) : '';
+    renderShelves();
+  }
+  // không đọc được kho chung (thường do chưa đăng nhập claude.ai): nói rõ vì sao thiếu sách và chỗ đọc không đồng bộ
+  function renderCloudNote() {
+    const el = $('cloudNote');
+    if (!el) return;
+    el.innerHTML = Cloud.noDb && !S.noteOff
+      ? '<div class="cnote" role="status"><svg><use href="#i-cloud"/></svg><div><b>Chưa mở được thư viện chung</b>' +
+        '<span>Thường là do trình duyệt này chưa đăng nhập claude.ai. Khi chưa đăng nhập, chỉ hiện sách có sẵn; sách đã thêm bằng nút + (Thêm sách) và chỗ đọc đồng bộ giữa các máy sẽ hiện sau khi bạn bấm “Đăng nhập” ở thanh trên cùng rồi mở lại trang.</span></div>' +
+        '<button class="ib" type="button" data-act="cnote-x" aria-label="Ẩn thông báo"><svg><use href="#i-x"/></svg></button></div>'
+      : '';
+  }
+  ACT['cnote-x'] = () => { S.noteOff = true; renderCloudNote(); };
+  function chips(act, all, counts, cur, total) {
+    return '<button class="chip" type="button" data-act="' + act + '" data-v="" aria-pressed="' + !cur + '">' + all + ' <em>' + total + '</em></button>' +
+      Object.keys(counts).sort(byName).map((n) => '<button class="chip" type="button" data-act="' + act + '" data-v="' + esc(n) +
+        '" aria-pressed="' + (cur === n) + '">' + esc(n) + ' <em>' + counts[n] + '</em></button>').join('');
+  }
+  function lastTs(m) { const p = getPos(m.id); return p ? p.ts : 0; }
+  function renderShelves() {
+    const q = fold(S.q).trim();
+    const list = S.lib.filter((m) => (!S.fTopic || m.topic === S.fTopic) && (!S.fType || m.type === S.fType) &&
+      (!q || fold(m.title + ' ' + m.subtitle + ' ' + m.topic + ' ' + m.type + ' ' + m.file).indexOf(q) >= 0));
+    if (!list.length) { $('shelves').innerHTML = S.lib.length ? '<p class="empty">Không có sách khớp bộ lọc này.</p>' : ''; return; }
+    const groups = {};
+    list.forEach((m) => { (groups[m.topic] = groups[m.topic] || []).push(m); });
+    const names = Object.keys(groups).sort((a, b) => (a === 'Khác' ? 1 : b === 'Khác' ? -1 : byName(a, b)));
+    $('shelves').innerHTML = names.map((n) => {
+      const g = groups[n].sort((a, b) => (lastTs(b) - lastTs(a)) || byName(a.title, b.title));
+      return '<section class="shelf"><h2>' + esc(n) + ' <span>' + g.length + ' cuốn</span></h2><div class="grid">' + g.map(coverHtml).join('') + '</div></section>';
+    }).join('');
+  }
+  function pctOfPos(p) { return p ? Math.round(num(p.pct) * 100) : 0; }
+  function coverInner(m, p) {
+    const pct = pctOfPos(p);
+    return '<span class="cv-k">' + esc(m.type) + '</span><span class="cv-t">' + esc(m.title) + '</span><span class="cv-f">' +
+      (m.kind !== 'builtin' ? '<span class="cv-src"><svg><use href="#i-cloud"/></svg>' + (m.kind === 'cloud' ? 'Đã thêm' : 'Chỉ trên máy này') + '</span>' : '') +
+      (p ? '<span class="cv-bar"><i style="width:' + pct + '%"></i></span>' : '') + '</span>';
+  }
+  function coverHtml(m) {
+    const p = getPos(m.id), pct = pctOfPos(p);
+    const line = !p ? m.minutes + ' phút đọc' : pct >= 99 ? '<b>Đã đọc xong</b>' : '<b>' + pct + '%</b> · còn khoảng ' + Math.max(1, Math.round(m.minutes * (1 - num(p.pct)))) + ' phút';
+    return '<a class="cover" href="#b-' + m.id + '"><span class="cv" style="--c:' + m.color + '">' + coverInner(m, p) + '</span><span class="cv-m">' + line + '</span></a>';
+  }
+  function renderHero() {
+    const el = $('hero');
+    if (!S.lib.length) { el.innerHTML = ''; return; }
+    let best = null;
+    S.lib.forEach((m) => { const p = getPos(m.id); if (p && p.ts && (!best || p.ts > best.p.ts)) best = { m, p }; });
+    const m = best ? best.m : S.lib.slice().sort((a, b) => b.added - a.added)[0], p = best ? best.p : null;
+    const pct = pctOfPos(p), left = Math.max(1, Math.round(m.minutes * (1 - (p ? num(p.pct) : 0))));
+    el.innerHTML = '<a class="hero" href="#r-' + m.id + '" style="--c:' + m.color + '"><span class="hero-in">' +
+      '<span><span class="hero-k">' + (p ? 'Đọc tiếp' : 'Bắt đầu đọc') + ' · ' + esc(m.topic) + '</span>' +
+      '<span class="hero-t">' + esc(m.title) + '</span></span>' +
+      (p && p.ut ? '<span class="hero-u">Đang ở: ' + esc(p.ut) + '</span>' : m.subtitle ? '<span class="hero-u">' + esc(m.subtitle) + '</span>' : '') +
+      (p && p.snip ? '<span class="hero-snip">Lần trước dừng ở: “' + esc(p.snip) + '…”</span>' : '') +
+      '<span class="hero-bar"><i style="width:' + pct + '%"></i></span>' +
+      '<span class="hero-row"><span class="hero-meta">' + (p ? pct + '% · còn khoảng ' + left + ' phút' : m.minutes + ' phút đọc') + '</span>' +
+      '<span class="btn">' + (p ? 'Đọc tiếp' : 'Mở sách') + '</span></span></span>' +
+      '<span class="hero-art"><span class="bigcover"><b>' + esc(m.title) + '</b><span>' + esc(m.type) + '</span></span></span></a>';
+  }
+  function dueList() {
+    const out = [];
+    S.lib.forEach((m) => { const n = dueCount(m.id); if (n) out.push({ m, n }); });
+    return out;
+  }
+  function renderDue() {
+    const list = dueList(), el = $('due');
+    if (!list.length) { el.innerHTML = ''; return; }
+    const total = list.reduce((a, x) => a + x.n, 0);
+    el.innerHTML = '<button class="due" type="button" data-act="due"><svg><use href="#i-cards"/></svg><span><b>' + total +
+      ' thẻ đến hạn ôn hôm nay</b><span>' + list.slice(0, 2).map((x) => esc(x.m.title)).join(' · ') + '</span></span><svg class="go"><use href="#i-next"/></svg></button>';
+  }
+
+  // ---------- trang sách ----------
+  const canEditLib = () => (Cloud.db ? Cloud.canEdit !== false : true);
+  const canDelete = (m) => m.kind === 'local' || (m.kind === 'cloud' && !!Cloud.db && Cloud.canEdit !== false);
+  function showBook(id) {
+    const m = S.byId[id];
+    if (!m) return waitFor(id);
+    const same = S.bookId === id && view === 'read';
+    setView('book', id);
+    S.bookId = id;
+    renderBook(m);
+    window.scrollTo(0, same ? S.scroll.book : 0);
+  }
+  function renderBook(m) {
+    const p = getPos(m.id), pct = pctOfPos(p), canCls = canEditLib();
+    const tag = (f, v) => (canCls ? '<button class="tag" type="button" data-act="cls" data-f="' + f + '">' + esc(v) + ' <small>Đổi</small></button>' : '<span class="tag">' + esc(v) + '</span>');
+    const srcNote = m.kind === 'builtin' ? 'Sách có sẵn trong thư viện.'
+      : m.kind === 'cloud' ? 'Thêm từ file “' + esc(m.file) + '”. Có trên mọi thiết bị mở thư viện này.'
+        : 'Thêm từ file “' + esc(m.file) + '”. Chỉ có trên máy này.';
+    let h = '<div class="binfo"><div class="cv" style="--c:' + m.color + '">' + coverInner(m, p) + '</div><div>' +
+      '<h1 class="btitle">' + esc(m.title) + '</h1>' + (m.subtitle ? '<p class="bsub">' + esc(m.subtitle) + '</p>' : '') + (m.byline ? '<p class="bby">' + esc(m.byline) + '</p>' : '') +
+      '<div class="tags">' + tag('topic', m.topic) + tag('type', m.type) + '</div>' +
+      '<p class="bstats" id="bStats"><span><b>' + m.minutes + '</b> phút đọc</span><span><b>' + fmtNum(m.words) + '</b> chữ</span>' +
+      (m.chapters ? '<span><b>' + m.chapters + '</b> chương</span>' : '') + '</p></div></div>';
+    h += '<div class="bact"><a class="btn pri" href="#r-' + m.id + '"><svg><use href="#i-book"/></svg>' + (p ? 'Đọc tiếp · ' + pct + '%' : 'Bắt đầu đọc') + '</a>' +
+      '<button class="btn" type="button" data-act="quiz-book" id="bQuiz" hidden><svg><use href="#i-cards"/></svg><span>Ôn tập</span></button></div>';
+    if (p) {
+      h += '<div class="bprog"><div class="bar"><i style="width:' + pct + '%"></i></div><p>' + (p.ut ? 'Đang ở: ' + esc(p.ut) + ' · ' : '') +
+        'còn khoảng ' + Math.max(1, Math.round(m.minutes * (1 - num(p.pct)))) + ' phút</p></div>';
+    }
+    h += '<h2 class="sec-t">Mục lục</h2><div id="bToc"><p class="loading">Đang đọc mục lục…</p></div>';
+    const more = (p ? '<button class="btn ghost" type="button" data-act="restart">Đọc lại từ đầu</button>' : '') +
+      (canDelete(m) ? '<button class="btn ghost danger" type="button" data-act="del-book"><svg><use href="#i-trash"/></svg>Xoá sách</button>' : '');
+    if (more) h += '<div class="bmore">' + more + '</div>';
+    h += '<p class="note">' + srcNote + '</p>';
+    $('bookBody').innerHTML = h;
+    loadBook(m).then((book) => {
+      if (view !== 'book' || S.bookId !== m.id) return;
+      const pp = getPos(m.id);
+      $('bToc').innerHTML = tocHtml(book, pp ? resolvePos(book, pp).u : -1, false);
+      const st = $('bStats');
+      if (st) st.innerHTML = '<span><b>' + book.minutes + '</b> phút đọc</span><span><b>' + book.chapters.length + '</b> chương</span><span><b>' + book.units.length + '</b> phần đọc</span>';
+      idle(() => {
+        if (view !== 'book' || S.bookId !== m.id) return;
+        const cards = MD.extractCards(book), due = dueCount(m.id), b = $('bQuiz');
+        if (b && cards.length) { b.hidden = false; b.querySelector('span').textContent = due ? 'Ôn tập · ' + due + ' thẻ đến hạn' : 'Ôn tập · ' + cards.length + ' thẻ'; }
+      });
+    }).catch((e) => { const t = $('bToc'); if (t) t.innerHTML = '<p class="loading">Không đọc được sách. ' + esc(errMsg(e)) + '</p>'; });
+  }
+  function tocHtml(book, curU, inReader) {
+    const p = getPos(book.id), done = {};
+    (p && p.done || []).forEach((x) => { done[x] = 1; });
+    const btn = (u, label) => {
+      let h = '<button class="tu' + (done[u.id] ? ' done' : '') + (u.idx === curU ? ' cur' : '') + '" type="button" data-act="goto" data-u="' + u.idx + '">' +
+        '<span class="st"><svg><use href="#i-check"/></svg></span><span class="tt">' + esc(label) + '</span><small>' + mins(u.words) + ' phút</small></button>';
+      if (inReader && u.idx === curU && u.heads.length) {
+        let lv = 9;
+        u.heads.forEach((x) => { if (x.lvl < lv) lv = x.lvl; });
+        h += u.heads.filter((x) => x.lvl <= lv + 1).slice(0, 40).map((x) => '<button class="th' + (x.lvl > lv ? ' l2' : '') +
+          '" type="button" data-act="goto" data-u="' + u.idx + '" data-b="' + x.b + '">' + esc(x.text) + '</button>').join('');
+      }
+      return h;
+    };
+    return '<ol class="toc">' + book.chapters.map((c) => {
+      const us = c.units;
+      if (!us.length) return '';
+      if (us.length === 1) return '<li>' + btn(book.units[us[0]], c.title) + '</li>';
+      const nDone = us.filter((i) => done[book.units[i].id]).length;
+      return '<li><details' + (us.indexOf(curU) >= 0 ? ' open' : '') + '><summary><span class="ct">' + esc(c.title) + '</span><small>' + nDone + '/' + us.length + ' phần</small></summary><ol>' +
+        us.map((i) => '<li>' + btn(book.units[i], book.units[i].title) + '</li>').join('') + '</ol></details></li>';
+    }).join('') + '</ol>';
+  }
+
+  // ---------- trình đọc ----------
+  const R = {
+    book: null, openId: '', u: -1, blocks: [], byK: {}, bw: [], bcum: [], last: null, want: null, moved: false,
+    raf: 0, saveT: 0, progUntil: 0, lastY: 0, page: 0, pages: 1, pw: 0, jump: null, vw: 0, wantUntil: 0,
+    touched: false // người đọc đã tự thao tác trong lần mở sách này (cuộn, chạm, chọn mục); chưa thao tác thì không ghi tiến độ
+  };
+  let endIO = null;
+  const topLine = () => ($('rtop').offsetHeight || 52) + 12;
+  function markMoved() { if (view === 'read') { R.moved = true; R.touched = true; R.want = null; } }
+
+  function showReader(id) {
+    const m = S.byId[id];
+    if (!m) return waitFor(id);
+    const jumpHere = R.jump && R.jump.id === id;
+    if (view === 'read' && R.openId === id && R.book && R.book.id === id && R.u >= 0 && !jumpHere) return;
+    if (view === 'read' && R.book && R.u >= 0) savePosNow();
+    setView('read', id);
+    R.openId = id;
+    $('rtBook').textContent = m.title;
+    $('rtUnit').textContent = 'Đang mở sách…';
+    $('rtPct').textContent = '';
+    $('rProg').style.transform = 'scaleX(0)';
+    $('pageNo').textContent = '';
+    rc.style.transform = '';
+    rc.innerHTML = '<p class="loading">Đang mở sách…</p>';
+    const jump = R.jump && R.jump.id === id ? R.jump : null;
+    R.jump = null;
+    R.touched = !!jump;
+    loadBook(m).then((book) => {
+      if (view !== 'read' || R.openId !== id) return;
+      R.book = book;
+      let pos, announce = false;
+      if (jump) pos = jump;
+      else {
+        const p = getPos(id);
+        if (p) { pos = resolvePos(book, p); announce = pos.u > 0 || pos.b > 0; } else pos = { u: 0, b: 0, r: 0 };
+      }
+      openUnit(pos.u, pos, announce);
+    }).catch((e) => {
+      if (view !== 'read' || R.openId !== id) return;
+      rc.innerHTML = '<p class="loading">Không mở được sách. ' + esc(errMsg(e)) + '</p>';
+      $('rtUnit').textContent = 'Chưa mở được';
+    });
+  }
+  function leaveReader() {
+    savePosNow();
+    if (endIO) { endIO.disconnect(); endIO = null; }
+    rc.style.transform = '';
+    rc.innerHTML = '';
+    R.u = -1;
+    R.blocks = [];
+    R.byK = {};
+  }
+  function resolvePos(book, p) {
+    let u = -1;
+    if (p.uid) for (let i = 0; i < book.units.length; i++) if (book.units[i].id === p.uid) { u = i; break; }
+    if (u < 0) u = Math.min(Math.max(0, p.u | 0), book.units.length - 1);
+    const nb = book.units[u].blocks.length;
+    return { u, b: Math.min(Math.max(0, p.b | 0), Math.max(0, nb - 1)), r: Math.min(1, Math.max(0, +p.r || 0)) };
+  }
+  function openUnit(ui, pos, announce) {
+    const book = R.book;
+    if (!book) return;
+    ui = Math.max(0, Math.min(book.units.length - 1, ui));
+    const u = book.units[ui];
+    R.u = ui; R.moved = false; R.page = 0; R.wantUntil = Date.now() + 5000;
+    rc.style.transition = 'none';
+    rc.style.transform = '';
+    rc.innerHTML = MD.renderUnit(book, u) + uendHtml(book, ui);
+    rc.classList.toggle('nocite', !S.set.cite);
+    rc.classList.toggle('sans', S.set.ff === 'sans');
+    R.blocks = Array.prototype.slice.call(rc.querySelectorAll(':scope > [data-b]'));
+    R.byK = {};
+    R.blocks.forEach((el) => { R.byK[el.getAttribute('data-b')] = el; });
+    const plain = MD.unitPlain(book, u);
+    R.bw = plain.map(MD.words);
+    R.bcum = [];
+    let acc = 0;
+    for (let k = 0; k < R.bw.length; k++) { R.bcum[k] = acc; acc += R.bw[k]; }
+    $('rtUnit').textContent = u.title;
+    pos = pos || { b: 0, r: 0 };
+    if (pos.end) pos = { b: Math.max(0, u.blocks.length - 1), r: 0.999 };
+    R.want = { b: pos.b | 0, r: +pos.r || 0 };
+    if (S.set.mode === 'paged') layoutPaged();
+    applyPos(R.want);
+    observeEnd();
+    fillQuizBtn(ui);
+    fontsThen(() => {
+      if (R.u !== ui || view !== 'read' || R.moved || !R.want) return;
+      if (S.set.mode === 'paged') layoutPaged();
+      applyPos(R.want);
+    });
+    if (announce) toast('Tiếp tục ở: ' + u.title);
+    savePosNow();
+  }
+  function fontsThen(fn) {
+    if (!document.fonts || !document.fonts.load) return;
+    const fam = S.set.ff === 'sans' ? 'Be Vietnam Pro' : 'Literata';
+    Promise.all([document.fonts.load('400 18px "' + fam + '"'), document.fonts.load('600 18px "' + fam + '"')])
+      .then(() => requestAnimationFrame(fn), () => {});
+  }
+  function uendHtml(book, ui) {
+    const n = book.units.length, next = book.units[ui + 1], prev = book.units[ui - 1];
+    let h = '<div class="uend"><p class="uend-k">Hết phần ' + (ui + 1) + '/' + n + '</p>';
+    h += next
+      ? '<button class="unext" type="button" data-act="next"><span><small>Phần tiếp · khoảng ' + mins(next.words) + ' phút</small><b>' + esc(next.title) + '</b></span><svg><use href="#i-next"/></svg></button>'
+      : '<button class="unext" type="button" data-act="close-reader"><span><small>Bạn đã đọc tới cuối sách</small><b>Về trang sách</b></span><svg><use href="#i-next"/></svg></button>';
+    h += '<button class="uquiz" type="button" data-act="quiz-unit" hidden><svg><use href="#i-cards"/></svg><span>Tự kiểm tra phần này<small></small></span></button>';
+    if (prev) h += '<button class="uprev" type="button" data-act="prev"><svg><use href="#i-back"/></svg>Phần trước: ' + esc(prev.title) + '</button>';
+    return h + '</div>';
+  }
+  function fillQuizBtn(ui) {
+    idle(() => {
+      if (!R.book || R.u !== ui) return;
+      const n = MD.extractCards(R.book).filter((c) => c.u === ui).length;
+      const b = rc.querySelector('.uquiz');
+      if (b && n) { b.hidden = false; b.querySelector('small').textContent = n + ' thẻ ghi nhớ rút từ phần này'; if (S.set.mode === 'paged') { const a = R.last; layoutPaged(); if (a) pagedGo(a); } }
+    });
+  }
+  function observeEnd() {
+    if (endIO) endIO.disconnect();
+    endIO = null;
+    const el = rc.querySelector('.uend');
+    if (!el || !('IntersectionObserver' in window)) return;
+    const ui = R.u;
+    endIO = new IntersectionObserver((ents) => { ents.forEach((e) => { if (e.isIntersecting && R.u === ui) markDone(ui); }); }, { rootMargin: '0px 0px -15% 0px' });
+    endIO.observe(el);
+  }
+
+  // vị trí đọc = khối + tỉ lệ trong khối (không lưu số pixel)
+  function capture() {
+    if (S.set.mode === 'paged') return pagedCapture();
+    const bl = R.blocks;
+    if (!bl.length) return { b: 0, r: 0 };
+    const line = topLine();
+    let lo = 0, hi = bl.length - 1, ans = hi;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      if (bl[mid].getBoundingClientRect().bottom > line) { ans = mid; hi = mid - 1; } else lo = mid + 1;
+    }
+    const rr = bl[ans].getBoundingClientRect();
+    const ratio = rr.height > 0 ? Math.min(1, Math.max(0, (line - rr.top) / rr.height)) : 0;
+    return { b: +bl[ans].getAttribute('data-b'), r: Math.round(ratio * 1000) / 1000 };
+  }
+  function applyPos(pos) {
+    if (!pos) return;
+    if (S.set.mode === 'paged') { pagedGo(pos); return; }
+    const el = R.byK[pos.b];
+    let y = 0;
+    if (el && (pos.b > 0 || pos.r > 0)) {
+      const rr = el.getBoundingClientRect();
+      y = rr.top + window.pageYOffset + (pos.r || 0) * rr.height - topLine();
+    }
+    R.progUntil = Date.now() + 250;
+    window.scrollTo(0, Math.max(0, Math.round(y)));
+    R.lastY = window.pageYOffset;
+    R.last = { b: pos.b | 0, r: +pos.r || 0 };
+    updateProgress(R.last);
+  }
+  function pctOf(a) {
+    if (!R.book || R.u < 0 || !R.book.words) return 0;
+    const u = R.book.units[R.u];
+    return Math.min(1, (u.start + (R.bcum[a.b] || 0) + (R.bw[a.b] || 0) * a.r) / R.book.words);
+  }
+  function updateProgress(a) {
+    if (!R.book || R.u < 0) return;
+    const pct = pctOf(a || R.last || { b: 0, r: 0 });
+    $('rtPct').textContent = Math.round(pct * 100) + '%';
+    $('rProg').style.transform = 'scaleX(' + pct.toFixed(4) + ')';
+  }
+  function snipAt(a) {
+    const plain = MD.unitPlain(R.book, R.u), blk = R.book.units[R.u].blocks[a.b];
+    let s = plain[a.b] || '';
+    if (blk && blk.t === 'h') s = plain[a.b + 1] || s;
+    else if (a.r > 0.05 && s.length > 220) {
+      const i = s.indexOf(' ', Math.floor(a.r * s.length));
+      if (i > 0 && i < s.length - 60) s = s.slice(i + 1);
+    }
+    return s.length > 150 ? s.slice(0, 150).replace(/\s+\S*$/, '') : s;
+  }
+  function savePosSoon() { clearTimeout(R.saveT); R.saveT = setTimeout(savePosNow, 450); }
+  function savePosNow() {
+    clearTimeout(R.saveT);
+    if (!R.book || R.u < 0 || view !== 'read' || R.openId !== R.book.id) return;
+    // mở sách mà chưa đọc gì thì không ghi: tránh đè chỗ đọc trên thiết bị khác khi đám mây chưa kịp trả về
+    if (!R.touched) return;
+    const a = R.last || { b: 0, r: 0 }, u = R.book.units[R.u], id = R.book.id, old = getPos(id);
+    if (!old && R.u === 0 && a.b === 0 && a.r < 0.01) return;
+    if (old && old.u === R.u && old.uid === u.id && old.b === a.b && Math.abs(old.r - a.r) < 0.01) return;
+    putPos(id, {
+      u: R.u, uid: u.id, b: a.b, r: a.r, pct: Math.round(pctOf(a) * 1000) / 1000, ut: u.title.slice(0, 200),
+      snip: snipAt(a), ts: Date.now(), dev, done: old ? old.done.slice() : []
+    });
+  }
+  function markDone(ui) {
+    if (!R.book) return;
+    const id = R.book.id, u = R.book.units[ui];
+    let p = getPos(id);
+    if (!p) { savePosNow(); p = getPos(id); if (!p) return; }
+    if (p.done.indexOf(u.id) >= 0) return;
+    putPos(id, Object.assign({}, p, { done: p.done.concat([u.id]) }));
+  }
+
+  // cuộn: cập nhật tiến độ theo khung hình, lưu sau khi dừng cuộn
+  function onScroll() { if (!R.raf && view === 'read' && S.set.mode !== 'paged') R.raf = requestAnimationFrame(tick); }
+  function tick() {
+    R.raf = 0;
+    if (view !== 'read' || !R.book || R.u < 0 || S.set.mode === 'paged') return;
+    const y = window.pageYOffset, dy = y - R.lastY;
+    R.lastY = y;
+    if (Date.now() < R.progUntil) return;
+    if (Math.abs(dy) > 2) { R.moved = true; R.touched = true; R.want = null; }
+    if (Math.abs(dy) > 4) setBars(dy < 0 || y < 60);
+    R.last = capture();
+    updateProgress(R.last);
+    savePosSoon();
+  }
+  function setBars(on) { body.classList.toggle('bars-off', !on); }
+
+  // lật trang: cột CSS, dịch ngang từng trang
+  function layoutPaged() {
+    const vw = window.innerWidth, pw = Math.min(vw, 760), pm = pw < 520 ? 22 : 44;
+    R.pw = pw;
+    root.style.setProperty('--pw', pw + 'px');
+    root.style.setProperty('--pm', pm + 'px');
+    rc.style.transition = 'none';
+    rc.style.transform = 'translateX(0px)';
+    R.pages = 1;
+    const last = rc.lastElementChild;
+    if (last) {
+      const rs = last.getClientRects();
+      if (rs.length) R.pages = pageOfX(rs[rs.length - 1].left) + 1;
+    }
+    R.page = Math.min(R.page, R.pages - 1);
+  }
+  function pageOfX(x) { return Math.max(0, Math.floor((x - rc.getBoundingClientRect().left + 2) / R.pw)); }
+  function fragPages(el) {
+    const rs = el.getClientRects(), base = rc.getBoundingClientRect().left, out = [];
+    for (let i = 0; i < rs.length; i++) out.push({ p: Math.max(0, Math.floor((rs[i].left - base + 2) / R.pw)), h: rs[i].height });
+    return out;
+  }
+  function pagedCapture() {
+    const bl = R.blocks;
+    if (!bl.length || !R.pw) return { b: 0, r: 0 };
+    let lo = 0, hi = bl.length - 1, ans = hi;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1, fp = fragPages(bl[mid]);
+      if ((fp.length ? fp[fp.length - 1].p : 0) >= R.page) { ans = mid; hi = mid - 1; } else lo = mid + 1;
+    }
+    const fp = fragPages(bl[ans]);
+    let tot = 0, before = 0;
+    fp.forEach((f) => { tot += f.h; if (f.p < R.page) before += f.h; });
+    return { b: +bl[ans].getAttribute('data-b'), r: tot ? Math.round(before / tot * 1000) / 1000 : 0 };
+  }
+  function goPage(n, anim) {
+    R.page = Math.max(0, Math.min(R.pages - 1, n));
+    rc.style.transition = anim && !reduceMotion() ? '' : 'none';
+    rc.style.transform = 'translateX(' + (-R.page * R.pw) + 'px)';
+    const a = pagedCapture();
+    R.last = a;
+    updateProgress(a);
+    const u = R.book.units[R.u];
+    const left = Math.max(0, u.words - ((R.bcum[a.b] || 0) + (R.bw[a.b] || 0) * a.r));
+    $('pageNo').textContent = 'Trang ' + (R.page + 1) + '/' + R.pages + (left > 40 && R.page < R.pages - 1 ? ' · còn khoảng ' + mins(left) + ' phút trong phần này' : '');
+  }
+  function pagedGo(pos) {
+    const el = R.byK[pos.b];
+    if (!el || (!pos.b && !pos.r)) { goPage(0); return; }
+    const fp = fragPages(el);
+    let tot = 0;
+    fp.forEach((f) => { tot += f.h; });
+    const target = (pos.r || 0) * tot;
+    let acc = 0, pg = fp.length ? fp[0].p : 0;
+    for (let i = 0; i < fp.length; i++) { pg = fp[i].p; if (acc + fp[i].h > target) break; acc += fp[i].h; }
+    goPage(pg);
+  }
+  function nextPage() {
+    if (!R.book || R.u < 0) return;
+    markMoved();
+    if (R.page < R.pages - 1) { goPage(R.page + 1, true); savePosSoon(); } else if (R.u < R.book.units.length - 1) { markDone(R.u); openUnit(R.u + 1, { b: 0, r: 0 }); }
+  }
+  function prevPage() {
+    if (!R.book || R.u < 0) return;
+    markMoved();
+    if (R.page > 0) { goPage(R.page - 1, true); savePosSoon(); } else if (R.u > 0) openUnit(R.u - 1, { end: true });
+  }
+  function readerTap(e) {
+    if (view !== 'read' || !$('ov').hidden || !e.target.closest || !e.target.closest('#rview')) return;
+    if (window.getSelection && String(window.getSelection())) return;
+    if (S.set.mode === 'paged') {
+      const x = e.clientX, w = window.innerWidth;
+      if (x < w * 0.3) prevPage(); else if (x > w * 0.7) nextPage(); else body.classList.toggle('bars-on');
+    } else setBars(body.classList.contains('bars-off'));
+  }
+
+  // ---------- lớp phủ ----------
+  function openOv(kind, title, html, foot, sub) {
+    const ov = $('ov');
+    ov.className = 'ov' + (kind ? ' ' + kind : '');
+    S.ovKind = kind || '';
+    $('ovp').innerHTML = '<div class="ov-h"><h2 id="ovTitle">' + esc(title) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</h2>' +
+      '<button class="ib" type="button" data-act="close-ov" aria-label="Đóng"><svg><use href="#i-x"/></svg></button></div>' +
+      '<div class="ov-b" id="ovb">' + html + '</div>' + (foot ? '<div class="ov-f">' + foot + '</div>' : '');
+    ov.hidden = false;
+  }
+  function closeOv() {
+    $('ov').hidden = true;
+    $('ovp').innerHTML = '';
+    S.ovKind = '';
+    Q = null;
+    if (S.dlg) { const f = S.dlg; S.dlg = null; f(false); }
+  }
+  function confirmDlg(title, text, okLabel, danger) {
+    return new Promise((res) => {
+      openOv('', title, '<div class="dlgbox"><p>' + esc(text) + '</p></div>',
+        '<button class="btn ghost" type="button" data-act="dlg-no">Huỷ</button><button class="btn ' + (danger ? 'acc' : 'pri') + '" type="button" data-act="dlg-yes">' + esc(okLabel) + '</button>');
+      S.dlg = res;
+    });
+  }
+  ACT['dlg-yes'] = () => { const f = S.dlg; S.dlg = null; closeOv(); if (f) f(true); };
+  ACT['dlg-no'] = () => closeOv();
+  ACT['close-ov'] = () => closeOv();
+
+  let toastT = 0;
+  function toast(msg, label, fn, ms) {
+    const t = $('toast');
+    t.innerHTML = '<span>' + esc(msg) + '</span>' + (label ? '<button type="button" data-act="toast-act">' + esc(label) + '</button>' : '');
+    S.toastFn = fn || null;
+    t.hidden = false;
+    clearTimeout(toastT);
+    toastT = setTimeout(() => { t.hidden = true; S.toastFn = null; }, ms || (label ? 7000 : 3200));
+  }
+  ACT['toast-act'] = () => { const f = S.toastFn; $('toast').hidden = true; S.toastFn = null; if (f) f(); };
+
+  // mục lục
+  ACT.toc = () => {
+    if (!R.book || R.u < 0) return;
+    openOv('drawer', R.book.title, tocHtml(R.book, R.u, true), '', mins(R.book.words) + ' phút · ' + R.book.chapters.length + ' chương · ' + R.book.units.length + ' phần');
+    const ob = $('ovb'), cur = ob.querySelector('.tu.cur');
+    if (cur) ob.scrollTop += cur.getBoundingClientRect().top - ob.getBoundingClientRect().top - ob.clientHeight / 3;
+  };
+  ACT.goto = (el) => {
+    const ui = +el.getAttribute('data-u'), b = +(el.getAttribute('data-b') || 0);
+    if (view === 'read' && R.book) {
+      closeOv();
+      markMoved();
+      if (ui === R.u) applyPos({ b, r: 0 }); else openUnit(ui, { b, r: 0 });
+      savePosSoon();
+      return;
+    }
+    if (!S.bookId) return;
+    R.jump = { id: S.bookId, u: ui, b, r: 0 };
+    go('#r-' + S.bookId);
+  };
+  ACT.next = () => { if (!R.book || R.u < 0) return; markMoved(); markDone(R.u); openUnit(R.u + 1, { b: 0, r: 0 }); };
+  ACT.prev = () => { if (!R.book || R.u <= 0) return; markMoved(); openUnit(R.u - 1, { b: 0, r: 0 }); };
+
+  // nguồn trích dẫn, chú thích, link trong sách
+  function showRefs(keys) {
+    if (!R.book) return;
+    const items = String(keys || '').split(' ').map((k) => ({ k, r: R.book.refs[k] })).filter((x) => x.r);
+    if (!items.length) return;
+    openOv('', items.length > 1 ? items.length + ' nguồn trích dẫn' : 'Nguồn trích dẫn', '<ul class="refpop">' + items.map((x) => {
+      const u = MD.safeUrl(x.r.url), ok = u && /^https:\/\//i.test(u);
+      return '<li><b>' + esc(x.r.label) + '</b><p>' + esc(x.r.title || x.r.url) + '</p>' +
+        (ok ? '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer"><svg><use href="#i-expand"/></svg>' + esc(MD.domainOf(u) || 'Mở nguồn') + '</a>' : '') + '</li>';
+    }).join('') + '</ul>');
+  }
+  function showNote(n) {
+    if (!R.book || R.book.notes[n] == null) return;
+    openOv('', 'Chú thích', '<div class="qz-back">' + MD.renderInline(R.book, R.book.notes[n]) + '</div>');
+  }
+  function jumpAnchor(name) {
+    if (!R.book) return;
+    let s = name;
+    try { s = decodeURIComponent(name); } catch (e) { /* giữ nguyên */ }
+    const want = MD.slugify(s, 80);
+    for (const u of R.book.units) {
+      if (MD.slugify(u.title, 80) === want) { markMoved(); openUnit(u.idx, { b: 0, r: 0 }); return; }
+      for (const h of u.heads) {
+        if (MD.slugify(h.text, 80) === want) { markMoved(); if (u.idx === R.u) applyPos({ b: h.b, r: 0 }); else openUnit(u.idx, { b: h.b, r: 0 }); savePosSoon(); return; }
+      }
+    }
+    toast('Không tìm thấy mục được dẫn tới.');
+  }
+
+  // xem bảng đầy đủ, sao chép mẫu văn bản
+  ACT.grid = (el) => {
+    const tw = el.closest('.tw'), t = tw && tw.querySelector('table');
+    if (!t) return;
+    const c = t.cloneNode(true);
+    c.removeAttribute('class');
+    openOv('full', 'Bảng đầy đủ', '<div class="gridwrap">' + c.outerHTML + '</div>', '', 'Vuốt ngang để xem hết các cột');
+  };
+  ACT.copy = (el) => {
+    const pre = el.closest('.code') && el.closest('.code').querySelector('pre');
+    if (!pre) return;
+    const text = pre.textContent;
+    const pick = () => {
+      const r = document.createRange();
+      r.selectNodeContents(pre);
+      const s = window.getSelection();
+      s.removeAllRanges();
+      s.addRange(r);
+      toast('Đã bôi đen sẵn. Hãy chép bằng menu của máy.');
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => { el.textContent = 'Đã chép'; setTimeout(() => { el.textContent = 'Sao chép'; }, 1600); }, pick);
+    } else pick();
+  };
+
+  // tìm trong sách (không phân biệt dấu)
+  let sT = 0;
+  ACT.search = () => {
+    if (!R.book) return;
+    openOv('full', 'Tìm trong sách', '<label class="field"><svg><use href="#i-search"/></svg><input id="qBook" type="search" placeholder="Gõ từ cần tìm, có dấu hoặc không" autocomplete="off" enterkeyhint="search" aria-label="Từ cần tìm"></label><div id="sOut"><p class="scount">Tìm trong toàn bộ ' + R.book.units.length + ' phần của sách.</p></div>');
+    const inp = $('qBook');
+    if (S.lastQ) { inp.value = S.lastQ; runSearch(S.lastQ); }
+    inp.addEventListener('input', () => { clearTimeout(sT); sT = setTimeout(() => runSearch(inp.value), 220); });
+    setTimeout(() => inp.focus(), 60);
+  };
+  function foldMap(s) {
+    let f = '';
+    const m = [];
+    for (let i = 0; i < s.length; i++) { const c = fold(s.charAt(i)); f += c; for (let j = 0; j < c.length; j++) m.push(i); }
+    m.push(s.length);
+    return { f, m };
+  }
+  function runSearch(q) {
+    const out = $('sOut');
+    if (!out || !R.book) return;
+    S.lastQ = q;
+    const fq = fold(q).replace(/\s+/g, ' ').trim();
+    if (fq.length < 2) { out.innerHTML = '<p class="scount">Gõ ít nhất 2 ký tự.</p>'; return; }
+    const book = R.book, groups = [];
+    let total = 0;
+    book.units.forEach((u) => {
+      const plain = MD.unitPlain(book, u);
+      if (!u.fplain) u.fplain = plain.map((s) => fold(s));
+      const hits = [];
+      u.fplain.forEach((fs, k) => {
+        let i = fs.indexOf(fq);
+        while (i >= 0) {
+          total++;
+          if (hits.length < 6) hits.push({ k, i });
+          i = fs.indexOf(fq, i + fq.length);
+        }
+      });
+      if (hits.length) groups.push({ u, hits, n: hits.length });
+    });
+    if (!total) { out.innerHTML = '<p class="scount">Không thấy “' + esc(q) + '”.</p>'; return; }
+    let h = '<p class="scount">' + total + ' kết quả trong ' + groups.length + ' phần</p>';
+    groups.slice(0, 80).forEach((g) => {
+      h += '<p class="sgrp">' + esc(g.u.title) + '</p>';
+      g.hits.forEach((x) => {
+        const s = MD.unitPlain(book, g.u)[x.k];
+        let a = x.i, b = x.i + fq.length;
+        if (g.u.fplain[x.k].length !== s.length) { const fm = foldMap(s); a = fm.m[x.i]; b = fm.m[Math.min(fm.m.length - 1, x.i + fq.length)]; }
+        let st = Math.max(0, a - 70);
+        if (st > 0) { const sp = s.indexOf(' ', st); if (sp > 0 && sp < a) st = sp + 1; }
+        let en = Math.min(s.length, b + 90);
+        if (en < s.length) { const sp = s.lastIndexOf(' ', en); if (sp > b) en = sp; }
+        h += '<button class="sr" type="button" data-act="hit" data-u="' + g.u.idx + '" data-b="' + x.k + '">' + (st > 0 ? '…' : '') + esc(s.slice(st, a)) +
+          '<mark>' + esc(s.slice(a, b)) + '</mark>' + esc(s.slice(b, en)) + (en < s.length ? '…' : '') + '</button>';
+      });
+    });
+    out.innerHTML = h;
+  }
+  ACT.hit = (el) => {
+    const ui = +el.getAttribute('data-u'), b = +el.getAttribute('data-b');
+    closeOv();
+    markMoved();
+    if (ui !== R.u) openUnit(ui, { b, r: 0 }); else applyPos({ b, r: 0 });
+    savePosSoon();
+    flashTerm(R.byK[b], S.lastQ);
+  };
+  function flashTerm(el, q) {
+    if (!el) return;
+    const fq = fold(q || '').trim();
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null);
+    let n;
+    while (fq && (n = w.nextNode())) {
+      const f = fold(n.data);
+      if (f.length !== n.data.length) continue;
+      const i = f.indexOf(fq);
+      if (i < 0) continue;
+      try {
+        const r = document.createRange();
+        r.setStart(n, i);
+        r.setEnd(n, i + fq.length);
+        const mk = document.createElement('mark');
+        mk.className = 'flash';
+        r.surroundContents(mk);
+        if (S.set.mode === 'paged') { const rs = mk.getClientRects(); if (rs.length) goPage(pageOfX(rs[0].left)); } else {
+          const top = mk.getBoundingClientRect().top;
+          if (top > window.innerHeight * 0.7 || top < topLine()) { R.progUntil = Date.now() + 250; window.scrollBy(0, top - topLine() - 40); }
+        }
+        setTimeout(() => { if (mk.parentNode) { mk.replaceWith(document.createTextNode(mk.textContent)); } }, 2600);
+        return;
+      } catch (e) { break; }
+    }
+    el.classList.add('blink');
+    setTimeout(() => el.classList.remove('blink'), 1700);
+  }
+
+  // cài đặt hiển thị
+  function applySettings() {
+    const st = S.set;
+    root.style.setProperty('--fs', st.fs + 'px');
+    root.style.setProperty('--lh', String(st.lh));
+    if (st.th === 'auto') root.removeAttribute('data-rt'); else root.setAttribute('data-rt', st.th);
+    rc.classList.toggle('sans', st.ff === 'sans');
+    rc.classList.toggle('nocite', !st.cite);
+    body.classList.toggle('paged', view === 'read' && st.mode === 'paged');
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) { const bg = getComputedStyle(body).backgroundColor; if (bg) meta.setAttribute('content', bg); }
+  }
+  function settingsHtml() {
+    const st = S.set;
+    const seg = (k, opts) => '<div class="seg">' + opts.map((o) => '<button type="button" data-act="set" data-k="' + k + '" data-v="' + o[0] + '" aria-pressed="' +
+      (String(st[k]) === String(o[0])) + '"' + (o[2] ? ' class="' + o[2] + '"' : '') + '>' + o[1] + '</button>').join('') + '</div>';
+    return '<div class="set">' +
+      '<div class="set-r"><p>Cỡ chữ</p><div class="fsz"><button type="button" data-act="fs" data-v="-1" aria-label="Chữ nhỏ hơn">A−</button><output>' + st.fs + ' px</output><button type="button" data-act="fs" data-v="1" aria-label="Chữ lớn hơn">A+</button></div></div>' +
+      '<div class="set-r"><p>Giãn dòng</p>' + seg('lh', [[1.5, 'Gọn'], [1.65, 'Vừa'], [1.8, 'Thoáng']]) + '</div>' +
+      '<div class="set-r"><p>Kiểu chữ</p>' + seg('ff', [['serif', 'Literata'], ['sans', 'Be Vietnam Pro']]) + '</div>' +
+      '<div class="set-r"><p>Màu nền</p>' + seg('th', [['auto', 'Tự động', 'th-auto'], ['light', 'Sáng', 'th-light'], ['sepia', 'Giấy', 'th-sepia'], ['dark', 'Tối', 'th-dark']]) + '</div>' +
+      '<div class="set-r"><p>Cách đọc</p>' + seg('mode', [['scroll', 'Cuộn dọc'], ['paged', 'Lật trang']]) +
+      '<small>Lật trang: chạm mép phải hoặc vuốt sang trái để sang trang, chạm giữa để hiện thanh công cụ.</small></div>' +
+      '<button class="sw" type="button" data-act="set" data-k="cite" data-v="' + !st.cite + '" role="switch" aria-checked="' + st.cite + '"><span>Hiện nhãn nguồn trích dẫn<small>Nhãn nhỏ như “JT01 +2” cạnh câu; chạm vào nhãn để xem link nguồn.</small></span><i></i></button>' +
+      '</div>';
+  }
+  ACT.settings = () => openOv('', 'Hiển thị', settingsHtml());
+  ACT.set = (el) => {
+    const k = el.getAttribute('data-k');
+    let v = el.getAttribute('data-v');
+    if (k === 'lh') v = parseFloat(v); else if (k === 'cite') v = v === 'true';
+    changeSetting(k, v);
+  };
+  ACT.fs = (el) => changeSetting('fs', Math.max(14, Math.min(28, S.set.fs + (+el.getAttribute('data-v')))));
+  function relayout(a) {
+    if (!(view === 'read' && R.book && R.u >= 0)) return;
+    body.classList.toggle('paged', S.set.mode === 'paged');
+    if (S.set.mode === 'paged') layoutPaged(); else { rc.style.transform = ''; body.classList.remove('bars-on'); }
+    applyPos(a);
+    R.want = a;
+    R.moved = false;
+    R.wantUntil = Date.now() + 5000;
+    const ui = R.u;
+    fontsThen(() => { if (R.u === ui && !R.moved && R.want) { if (S.set.mode === 'paged') layoutPaged(); applyPos(R.want); } });
+  }
+  function changeSetting(k, v) {
+    if (S.set[k] === v) return;
+    const reading = view === 'read' && R.book && R.u >= 0;
+    const a = reading ? capture() : null;
+    S.set = Object.assign({}, S.set, { [k]: v, ts: Date.now() });
+    LS.set('settings', S.set);
+    applySettings();
+    if (reading) relayout(a);
+    if (S.ovKind === '' && $('ovb') && $('ovb').querySelector('.set')) $('ovb').innerHTML = settingsHtml();
+    Cloud.saveSettings();
+  }
+  function adoptSettings(x) {
+    const reading = view === 'read' && R.book && R.u >= 0;
+    const a = reading ? capture() : null;
+    S.set = cleanSet(x);
+    LS.set('settings', S.set);
+    applySettings();
+    if (reading) relayout(a);
+  }
+
+  // ---------- thẻ ôn tập ----------
+  let Q = null;
+  function cardsMenuHtml(book, curU) {
+    const cards = MD.extractCards(book), s = getSrs(book.id), now = Date.now();
+    const today = todayCards(book), mine = cards.filter((c) => c.u === curU);
+    const per = {};
+    cards.forEach((c) => {
+      const x = per[c.u] || (per[c.u] = { n: 0, due: 0 });
+      x.n++;
+      if (s.c[c.id] && num(s.c[c.id][1]) <= now) x.due++;
+    });
+    let h = '<div class="set">' +
+      '<button class="btn pri" type="button" data-act="quiz" data-q="today"' + (today.length ? '' : ' disabled') + '>' + (today.length ? 'Ôn hôm nay · ' + today.length + ' thẻ' : 'Hôm nay chưa có thẻ cần ôn') + '</button>' +
+      (mine.length ? '<button class="btn" type="button" data-act="quiz" data-q="u:' + curU + '">Tự kiểm tra phần đang đọc · ' + mine.length + ' thẻ</button>' : '') +
+      '<small>Thẻ được rút tự động từ tiêu đề mục, ý in đậm và từng dòng bảng trong sách, không dùng AI. “Ôn hôm nay” gồm thẻ đến hạn và tối đa 20 thẻ mới từ các phần bạn đã đọc xong. Nhớ được thì thẻ quay lại sau 1, 3, 7, 16 rồi 35 ngày.</small></div>';
+    const units = Object.keys(per).map(Number).sort((a, b) => a - b);
+    if (units.length) {
+      h += '<h3 class="sec-t">Theo phần</h3><ul class="qz-list">' + units.map((ui) => '<li><button type="button" data-act="quiz" data-q="u:' + ui + '"><span>' +
+        esc(book.units[ui].title) + '</span><small>' + per[ui].n + ' thẻ' + (per[ui].due ? ' · ' + per[ui].due + ' đến hạn' : '') + '</small></button></li>').join('') + '</ul>';
+    } else h += '<p class="note">Sách này chưa có đoạn nào đủ cấu trúc để rút thẻ.</p>';
+    return h;
+  }
+  function todayCards(book) {
+    const cards = MD.extractCards(book), s = getSrs(book.id), now = Date.now(), p = getPos(book.id), done = {};
+    (p && p.done || []).forEach((x) => { done[x] = 1; });
+    const due = cards.filter((c) => s.c[c.id] && num(s.c[c.id][1]) <= now).sort((a, b) => s.c[a.id][1] - s.c[b.id][1]);
+    const fresh = cards.filter((c) => !s.c[c.id] && done[book.units[c.u].id]).slice(0, 20);
+    return due.slice(0, 80).concat(fresh);
+  }
+  ACT.cards = () => { if (R.book && R.u >= 0) { S.cardsBook = R.book; openOv('full', 'Ôn tập', cardsMenuHtml(R.book, R.u), '', R.book.title); } };
+  ACT['quiz-unit'] = () => { if (R.book) startQuiz(R.book, MD.extractCards(R.book).filter((c) => c.u === R.u), 'Tự kiểm tra: ' + R.book.units[R.u].title); };
+  ACT.quiz = (el) => {
+    const book = S.cardsBook;
+    if (!book) return;
+    const q = el.getAttribute('data-q');
+    if (q === 'today') startQuiz(book, todayCards(book), 'Ôn hôm nay');
+    else if (/^u:\d+$/.test(q)) { const ui = +q.slice(2); startQuiz(book, MD.extractCards(book).filter((c) => c.u === ui), 'Tự kiểm tra: ' + book.units[ui].title); }
+  };
+  ACT['quiz-book'] = () => {
+    const m = S.byId[S.bookId];
+    if (!m) return;
+    loadBook(m).then((book) => {
+      const today = todayCards(book);
+      if (today.length) startQuiz(book, today, 'Ôn hôm nay');
+      else { S.cardsBook = book; openOv('full', 'Ôn tập', cardsMenuHtml(book, -1), '', book.title); }
+    }).catch((e) => toast('Không mở được sách. ' + errMsg(e)));
+  };
+  ACT.due = () => {
+    const list = dueList();
+    if (!list.length) return;
+    if (list.length === 1) { startDue(list[0].m); return; }
+    openOv('', 'Thẻ đến hạn ôn', '<ul class="qz-list">' + list.map((x) => '<li><button type="button" data-act="due-book" data-id="' + x.m.id + '"><span>' + esc(x.m.title) +
+      '</span><small>' + x.n + ' thẻ</small></button></li>').join('') + '</ul>');
+  };
+  ACT['due-book'] = (el) => { const m = S.byId[el.getAttribute('data-id')]; if (m) startDue(m); };
+  function startDue(m) {
+    loadBook(m).then((book) => startQuiz(book, todayCards(book), 'Ôn hôm nay')).catch((e) => toast('Không mở được sách. ' + errMsg(e)));
+  }
+  function startQuiz(book, list, title) {
+    if (!list.length) { toast('Chưa có thẻ nào để ôn ở đây.'); return; }
+    openOv('full', title, '<div class="qz" id="qz"></div>', '', book.title);
+    Q = { book, list: list.slice(), i: 0, shown: false, ok: 0, bad: 0, again: {} };
+    drawQuiz();
+  }
+  function drawQuiz() {
+    const box = $('qz');
+    if (!Q || !box) return;
+    const n = Q.list.length;
+    if (Q.i >= n) {
+      box.innerHTML = '<div class="qz-done"><b>' + Q.ok + '/' + (Q.ok + Q.bad) + '</b><p>lượt trả lời “Nhớ rồi”</p>' +
+        (Q.bad ? '<p class="note">Thẻ chưa nhớ sẽ quay lại sau khoảng 10 phút.</p>' : '<p class="note">Thẻ đã nhớ sẽ quay lại theo lịch ôn cách quãng.</p>') +
+        '<button class="btn pri" type="button" data-act="close-ov">Xong</button></div>';
+      return;
+    }
+    const c = Q.list[Q.i], u = Q.book.units[c.u];
+    const ask = c.kind === 'h' ? 'Nhớ lại ý chính của mục này.' : c.kind === 'b' ? 'Nhớ lại phần giải thích đi kèm ý này.' : 'Nhớ lại các thông tin trong dòng này' + (c.hint ? ' (' + c.hint + ')' : '') + '.';
+    box.innerHTML = '<div class="qz-top"><span>Thẻ ' + (Q.i + 1) + '/' + n + '</span><span>' + Q.ok + ' nhớ · ' + Q.bad + ' chưa nhớ</span></div>' +
+      '<div class="qz-bar"><i style="width:' + Math.round(Q.i / n * 100) + '%"></i></div>' +
+      '<div class="qz-card"><span class="qz-hint">' + esc(u.title) + '</span><p class="qz-front">' + esc(c.front) + '</p><p class="qz-ask">' + esc(ask) + '</p>' +
+      (Q.shown ? '<div class="qz-back">' + c.back + '</div>' : '') + '</div>' +
+      (Q.shown
+        ? '<div class="qz-act"><button class="btn" type="button" data-act="qz-bad">Chưa nhớ</button><button class="btn pri" type="button" data-act="qz-ok">Nhớ rồi</button></div>'
+        : '<button class="btn pri" type="button" data-act="qz-show">Hiện đáp án</button>') +
+      '<button class="qz-link" type="button" data-act="qz-src">Xem đoạn này trong sách</button>';
+  }
+  ACT['qz-show'] = () => { if (Q) { Q.shown = true; drawQuiz(); } };
+  function grade(ok) {
+    if (!Q) return;
+    const c = Q.list[Q.i], s = getSrs(Q.book.id), now = Date.now(), cur = Array.isArray(s.c[c.id]) ? s.c[c.id] : [0, 0, 0];
+    const bx = ok ? Math.min(5, (num(cur[0]) || 0) + 1) : 1;
+    s.c[c.id] = [bx, ok ? now + INTERVALS[bx] * DAY : now + 10 * 60000, now];
+    s.ts = now;
+    if (ok) Q.ok++; else { Q.bad++; if (!Q.again[c.id]) { Q.again[c.id] = 1; Q.list.push(c); } }
+    Q.i++;
+    Q.shown = false;
+    putSrs(Q.book.id);
+    drawQuiz();
+  }
+  ACT['qz-ok'] = () => grade(true);
+  ACT['qz-bad'] = () => grade(false);
+  ACT['qz-src'] = () => {
+    if (!Q || !Q.list[Q.i]) return;
+    const c = Q.list[Q.i], book = Q.book;
+    closeOv();
+    if (view === 'read' && R.book && R.book.id === book.id) { markMoved(); if (c.u === R.u) applyPos({ b: c.b, r: 0 }); else openUnit(c.u, { b: c.b, r: 0 }); savePosSoon(); return; }
+    R.jump = { id: book.id, u: c.u, b: c.b, r: 0 };
+    go('#r-' + book.id);
+  };
+
+  // ---------- đổi chủ đề / loại ----------
+  ACT.cls = (el) => {
+    const m = S.byId[S.bookId], f = el.getAttribute('data-f');
+    if (!m || (f !== 'topic' && f !== 'type')) return;
+    const names = {};
+    (f === 'topic' ? MD.rules.topics : MD.rules.types).forEach((x) => { names[x.name] = 1; });
+    names[f === 'topic' ? MD.rules.fallbackTopic : MD.rules.fallbackType] = 1;
+    S.lib.forEach((x) => { names[x[f]] = 1; });
+    openOv('', f === 'topic' ? 'Đổi chủ đề' : 'Đổi loại tài liệu',
+      '<div class="pick">' + Object.keys(names).sort(byName).map((n) => '<button type="button" data-act="cls-pick" data-f="' + f + '" data-v="' + esc(n) + '" aria-pressed="' + (n === m[f]) + '">' + esc(n) + '</button>').join('') + '</div>' +
+      '<p class="note">Hoặc đặt tên mới:</p><label class="field"><input id="clsNew" type="text" maxlength="40" placeholder="Tên mới" aria-label="Tên mới"></label>' +
+      '<p class="note">“Tự động” trả sách về cách xếp theo từ khoá.</p>',
+      '<button class="btn ghost" type="button" data-act="cls-pick" data-f="' + f + '" data-v="">Tự động</button><button class="btn pri" type="button" data-act="cls-new" data-f="' + f + '">Lưu tên mới</button>');
+  };
+  ACT['cls-pick'] = (el) => setOverride(S.bookId, el.getAttribute('data-f'), el.getAttribute('data-v'));
+  ACT['cls-new'] = (el) => { const v = ($('clsNew') && $('clsNew').value || '').replace(/\s+/g, ' ').trim().slice(0, 40); if (v) setOverride(S.bookId, el.getAttribute('data-f'), v); };
+  function setOverride(id, f, v) {
+    closeOv();
+    if (!id || (f !== 'topic' && f !== 'type')) return;
+    if (Cloud.db && Cloud.conf.books && Cloud.canEdit !== false) {
+      const d = Object.assign({}, S.reg[id] || { id });
+      const ov = Object.assign({}, d.ov || {});
+      if (v) ov[f] = v; else delete ov[f];
+      d.ov = ov;
+      d.ts = Date.now();
+      const ref = Cloud.db.doc('books/' + id);
+      (!d.asset && !ov.topic && !ov.type ? ref.delete() : ref.set(d)).then(() => toast('Đã lưu cho cả thư viện.'), (e) => toast('Không lưu được. ' + errMsg(e)));
+      return;
+    }
+    const o = Object.assign({}, S.ov[id] || {});
+    if (v) o[f] = v; else delete o[f];
+    S.ov[id] = o;
+    LS.set('ov', S.ov);
+    rebuildLib();
+    refreshNow();
+  }
+
+  // ---------- thêm sách từ file .md ----------
+  ACT.import = () => { const f = $('fileIn'); f.value = ''; f.click(); };
+  $('fileIn').addEventListener('change', (e) => importFiles(Array.prototype.slice.call(e.target.files || [])));
+  const hasFiles = (e) => !!(e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') >= 0);
+  ['dragenter', 'dragover'].forEach((ev) => document.addEventListener(ev, (e) => {
+    if (view !== 'lib' || !hasFiles(e)) return;
+    e.preventDefault();
+    $('drop').classList.add('over');
+  }));
+  document.addEventListener('dragleave', (e) => { if (!e.relatedTarget) $('drop').classList.remove('over'); });
+  document.addEventListener('drop', (e) => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    $('drop').classList.remove('over');
+    if (view === 'lib') importFiles(Array.prototype.slice.call(e.dataTransfer.files || []));
+  });
+  let upFail = { n: 0, msg: '' }; // số sách chưa tải lên được thư viện chung trong lần thêm này
+  async function importFiles(files) {
+    const md = files.filter((f) => /\.(md|markdown|mdown|txt)$/i.test(f.name));
+    if (!md.length) { toast('Chỉ nhận file Markdown (.md).'); return; }
+    let added = 0, lastId = '';
+    upFail = { n: 0, msg: '' };
+    for (const f of md) {
+      const id = await importOne(f);
+      if (id) { added++; lastId = id; }
+    }
+    const name = lastId && S.byId[lastId] ? S.byId[lastId].title : lastId;
+    // lỗi tải lên phải còn thấy được: thông báo cuối cùng nói rõ sách chỉ nằm trên máy này
+    if (upFail.n) toast((added === 1 ? 'Đã thêm “' + name + '”' : 'Đã thêm ' + added + ' cuốn') + ' nhưng ' + (upFail.n > 1 ? upFail.n + ' cuốn ' : '') + 'chưa tải lên thư viện chung được (' + upFail.msg + '), nên chỉ nằm trên máy này. Thêm lại file sau để tải lên.', added === 1 ? 'Mở' : '', added === 1 ? () => go('#b-' + lastId) : null, 12000);
+    else if (files.length > md.length) toast('Đã bỏ qua ' + (files.length - md.length) + ' file không phải .md.');
+    else if (added > 1) toast('Đã thêm ' + added + ' cuốn vào thư viện.');
+    else if (added === 1 && lastId) toast('Đã thêm “' + name + '”.', 'Mở', () => go('#b-' + lastId));
+  }
+  async function importOne(f) {
+    if (f.size > 20 * 1048576) { toast('“' + f.name + '” lớn hơn 20 MB, chưa thêm được.'); return ''; }
+    toast('Đang chuyển “' + f.name + '” thành sách…', '', null, 20000);
+    let text;
+    try { text = await f.text(); } catch (e) { toast('Không đọc được “' + f.name + '”.'); return ''; }
+    const bad = (text.match(/\uFFFD/g) || []).length;
+    if (bad > 20 && bad > text.length / 500) { toast('“' + f.name + '” không phải chữ UTF-8. Hãy lưu lại file dưới dạng UTF-8 rồi thêm lại.'); return ''; }
+    let book;
+    try { book = MD.parseBook(text, { fileName: f.name }); } catch (e) { toast('Không chuyển được “' + f.name + '”: ' + errMsg(e)); return ''; }
+    const id = MD.slugify(MD.prettyName(f.name) || book.title, 60);
+    const old = S.byId[id];
+    if (old) {
+      const ok = await confirmDlg('Đã có “' + old.title + '”', 'Thay bằng bản mới từ file “' + f.name + '”? Chỗ đang đọc và thẻ ôn vẫn được giữ.', 'Thay bản mới');
+      if (!ok) return '';
+    }
+    const meta = {
+      id, title: book.title, subtitle: book.subtitle, byline: (book.byline || '').slice(0, 120), file: f.name.slice(0, 200), heads: book.heads.slice(0, 60), words: book.words,
+      fm: JSON.stringify(book.fm || {}).length < 3000 ? (book.fm || {}) : {},
+      minutes: book.minutes, chapters: book.chapters.length, sha: MD.hash(text) + text.length.toString(36), size: f.size, added: Date.now()
+    };
+    await IDB.put('t:' + id, { sha: meta.sha, text });
+    book.id = id;
+    book.sha = meta.sha;
+    S.books[id] = book;
+    if (Cloud.db || Cloud.maybe) await waitCloud(6000);
+    if (Cloud.assets && Cloud.db && Cloud.conf.books && Cloud.canEdit !== false) {
+      try {
+        const up = await Cloud.assets.upload(new Blob([text], { type: 'text/markdown' }), { type: 'text/markdown' });
+        const prev = S.reg[id];
+        const doc = Object.assign({}, meta, { asset: up.id, ts: Date.now() });
+        if (prev && prev.ov) doc.ov = prev.ov;
+        await Cloud.db.doc('books/' + id).set(doc);
+        S.reg = Object.assign({}, S.reg, cleanReg({ [id]: doc }));
+        LS.set('reg', S.reg);
+        if (prev && prev.asset && prev.asset !== up.id) Cloud.assets.delete(prev.asset).catch(() => {});
+        S.local = S.local.filter((x) => x.id !== id);
+        LS.set('imports', S.local);
+        rebuildLib();
+        refreshNow();
+        return id;
+      } catch (e) {
+        upFail.n++; upFail.msg = errMsg(e);
+        toast('Chưa tải lên được (' + upFail.msg + '). Sách được lưu tạm trên máy này.');
+      }
+    }
+    S.local = S.local.filter((x) => x.id !== id).concat([meta]);
+    LS.set('imports', S.local);
+    rebuildLib();
+    refreshNow();
+    return id;
+  }
+  function waitCloud(ms) {
+    return new Promise((res) => {
+      const t0 = Date.now();
+      (function chk() {
+        if ((Cloud.conf.books && Cloud.assetsReady) || (!Cloud.maybe && !Cloud.db) || Date.now() - t0 > ms) { res(); return; }
+        setTimeout(chk, 200);
+      })();
+    });
+  }
+  ACT['del-book'] = async () => {
+    const m = S.byId[S.bookId];
+    if (!m || !canDelete(m)) return;
+    const ok = await confirmDlg('Xoá “' + m.title + '”?', m.kind === 'cloud'
+      ? 'Sách bị xoá khỏi thư viện trên mọi thiết bị và với mọi người được chia sẻ. File gốc trên máy bạn không bị ảnh hưởng. Không hoàn tác được.'
+      : 'Sách bị xoá khỏi máy này. File gốc của bạn không bị ảnh hưởng.', 'Xoá sách', true);
+    if (!ok) return;
+    if (m.kind === 'cloud') {
+      try {
+        const prev = S.reg[m.id] || {}, nr = Object.assign({}, S.reg);
+        if (prev.ov && (prev.ov.topic || prev.ov.type) && S.builtin.some((b) => b.id === m.id)) {
+          const keep = { id: m.id, ov: prev.ov, ts: Date.now() };
+          await Cloud.db.doc('books/' + m.id).set(keep);
+          Object.assign(nr, cleanReg({ [m.id]: keep }));
+        } else {
+          await Cloud.db.doc('books/' + m.id).delete();
+          delete nr[m.id];
+        }
+        S.reg = nr;
+        LS.set('reg', S.reg);
+        if (m.asset) Cloud.assets && Cloud.assets.delete(m.asset).catch(() => {});
+      } catch (e) { toast('Không xoá được. ' + errMsg(e)); return; }
+    } else {
+      S.local = S.local.filter((x) => x.id !== m.id);
+      LS.set('imports', S.local);
+    }
+    IDB.del('t:' + m.id);
+    delete S.books[m.id];
+    if (!S.builtin.some((b) => b.id === m.id)) {
+      delete S.pos[m.id];
+      delete S.srs[m.id];
+      LS.del('pos:' + m.id);
+      LS.del('srs:' + m.id);
+      if (Cloud.db && Cloud.base && !Cloud.off) {
+        ['/lists/progress/', '/lists/srs/'].forEach((p) => { try { Cloud.db.doc(Cloud.base + p + m.id).delete().catch(() => {}); } catch (e) { /* bỏ qua */ } });
+      }
+    }
+    rebuildLib();
+    toast('Đã xoá “' + m.title + '”.');
+    try { history.replaceState({ eb: 0 }, '', '#'); } catch (e) { /* bỏ qua */ }
+    route();
+  };
+  ACT.restart = () => {
+    const id = S.bookId, p = getPos(id);
+    if (!id) return;
+    putPos(id, Object.assign({}, p || { done: [] }, { u: 0, uid: '', b: 0, r: 0, pct: 0, snip: '', ut: '', ts: Date.now(), dev }));
+    go('#r-' + id);
+  };
+
+  // ---------- đồng bộ đám mây (db + user + assets) ----------
+  const Cloud = {
+    db: null, uid: null, base: '', assets: null, assetsReady: false, canEdit: null, maybe: false, off: false, ro: false, status: '', offered: '',
+    conf: { books: false, progress: false, srs: false, settings: false }, rem: { progress: {}, srs: {} }, W: {}
+  };
+  const SYNC_MSG = {
+    none: 'Tiến độ đọc được lưu trên thiết bị này.',
+    wait: 'Đang kết nối bộ nhớ đám mây…',
+    ok: 'Đã bật đồng bộ: chỗ đang đọc, thẻ ôn và cài đặt đi theo tài khoản của bạn trên mọi thiết bị.',
+    shared: 'Thư viện đã kết nối. Tiến độ đọc lưu trên thiết bị này.',
+    slow: 'Chưa kết nối được bộ nhớ đám mây. Tiến độ vẫn lưu trên máy này.',
+    ro: 'Bạn đang có quyền xem: tiến độ đọc chỉ lưu trên máy này.',
+    err: 'Không dùng được bộ nhớ đám mây lúc này. Tiến độ vẫn lưu trên máy này.'
+  };
+  function setSync(st) {
+    Cloud.status = st;
+    const el = $('syncNote');
+    if (el) el.textContent = SYNC_MSG[st] || '';
+  }
+  const fromCache = (snap) => !!(snap && snap.metadata && snap.metadata.fromCache);
+  function initCloud() {
+    const C = window.claude;
+    if (!C || typeof C.use !== 'function') { setSync('none'); return; }
+    Cloud.maybe = true;
+    setSync('wait');
+    const giveUp = () => { Cloud.maybe = false; if (S.pending) { const id = S.pending.id; S.pending = null; if (!S.byId[id]) toast('Không tìm thấy cuốn sách này trong thư viện.'); } };
+    const timer = setTimeout(() => { if (!Cloud.conf.books) { setSync(Cloud.db ? 'slow' : 'none'); giveUp(); } }, 10000);
+    C.use('db').then((db) => {
+      if (!db) { clearTimeout(timer); setSync('none'); giveUp(); Cloud.noDb = true; renderCloudNote(); return; }
+      Cloud.db = db;
+      try {
+        db.collection('books').onSnapshot((snap) => {
+          const raw = {};
+          snap.docs.forEach((d) => { const x = d.data(); if (x) raw[d.id] = x; });
+          const reg = cleanReg(raw), changed = JSON.stringify(reg) !== JSON.stringify(S.reg);
+          if (changed) { S.reg = reg; LS.set('reg', S.reg); rebuildLib(); }
+          if (!fromCache(snap) && !Cloud.conf.books) {
+            Cloud.conf.books = true;
+            clearTimeout(timer);
+            setSync(Cloud.uid ? (Cloud.off ? (Cloud.ro ? 'ro' : 'err') : 'ok') : (Cloud.ro ? 'ro' : 'shared'));
+            giveUp();
+          }
+          if (changed) refreshSoon();
+        }, () => { clearTimeout(timer); setSync('err'); giveUp(); });
+      } catch (e) { clearTimeout(timer); setSync('err'); giveUp(); }
+      return C.use('user').then((user) => {
+        if (!user) return;
+        Promise.resolve().then(() => user.canEdit()).then((v) => { Cloud.canEdit = v; refreshSoon(); }, () => {});
+        // người chỉ có quyền xem/bình luận không ghi được, kể cả tiến độ riêng: báo ngay, khỏi thử ghi
+        Promise.resolve().then(() => user.can('data.write')).then((v) => { if (v === false) { Cloud.ro = true; Cloud.off = true; setSync('ro'); } }, () => {});
+        return Promise.resolve(user.id()).then((uid) => {
+          if (!uid || typeof uid !== 'string') return;
+          Cloud.uid = uid;
+          subscribePrivate(db, uid);
+        });
+      });
+    }).catch(() => { clearTimeout(timer); setSync('err'); giveUp(); });
+    C.use('assets').then((a) => { Cloud.assets = a || null; Cloud.assetsReady = true; }, () => { Cloud.assetsReady = true; });
+  }
+  function subscribePrivate(db, uid) {
+    const base = 'data/users/' + uid;
+    Cloud.base = base;
+    const onErr = (e) => { if (e && (e.code === 'revoked' || e.code === 'not_granted')) Cloud.off = true; setSync(Cloud.ro ? 'ro' : 'err'); };
+    try {
+      db.collection(base + '/lists/progress').onSnapshot((snap) => {
+        let ch = false;
+        snap.docs.forEach((d) => { const x = d.data(); if (isId(d.id) && x) { Cloud.rem.progress[d.id] = x; if (mergePos(d.id, x)) ch = true; } });
+        if (!fromCache(snap) && !Cloud.conf.progress) { Cloud.conf.progress = true; pushNewer('progress'); }
+        if (ch) refreshSoon();
+      }, onErr);
+      db.collection(base + '/lists/srs').onSnapshot((snap) => {
+        let ch = false;
+        snap.docs.forEach((d) => { const x = d.data(); if (isId(d.id) && x) { Cloud.rem.srs[d.id] = x; if (mergeSrs(d.id, x)) ch = true; } });
+        if (!fromCache(snap) && !Cloud.conf.srs) { Cloud.conf.srs = true; pushNewer('srs'); }
+        if (ch) refreshSoon();
+      }, onErr);
+      db.doc(base + '/settings').onSnapshot((snap) => {
+        const x = snap.exists ? snap.data() : null;
+        if (x && num(x.ts) > S.set.ts) adoptSettings(x);
+        if (!fromCache(snap) && !Cloud.conf.settings) {
+          Cloud.conf.settings = true;
+          if (S.set.ts > (x ? num(x.ts) : 0)) Cloud.saveSettings();
+        }
+      }, onErr);
+      if (Cloud.conf.books) setSync(Cloud.off ? (Cloud.ro ? 'ro' : 'err') : 'ok');
+    } catch (e) { setSync(Cloud.ro ? 'ro' : 'err'); }
+  }
+  function mergePos(id, x) {
+    const rem = cleanPos(x);
+    if (!rem) return false;
+    const loc = getPos(id), seen = {}, done = [];
+    (loc ? loc.done : []).concat(rem.done).forEach((k) => { if (!seen[k]) { seen[k] = 1; done.push(k); } });
+    const here = view === 'read' && R.book && R.book.id === id && R.u >= 0;
+    const differs = here && rem.dev !== dev && (rem.u !== R.u || Math.abs(rem.pct - pctOf(R.last || { b: 0, r: 0 })) > 0.02);
+    if (!loc || rem.ts > loc.ts) {
+      rem.done = done;
+      S.pos[id] = rem;
+      LS.set('pos:' + id, rem);
+      if (differs) offerPos(id, rem);
+      return true;
+    }
+    // máy này ghi chỗ đọc trước khi máy chủ kịp trả lời lần đầu (thường là vừa mở sách ở máy mới):
+    // giữ chỗ đọc xa hơn trong sách để vài giây cuộn ở đây không đè mất chỗ đã đọc ở thiết bị khác, và hỏi có muốn chuyển tới không
+    if (!Cloud.conf.progress && loc.ts >= BOOT && rem.dev !== dev && rem.pct > loc.pct) {
+      if (differs) offerPos(id, rem);
+      rem.done = done;
+      S.pos[id] = rem;
+      LS.set('pos:' + id, rem);
+      if (here) R.touched = false; // rời trang mà không cuộn thêm thì không ghi lại chỗ đọc cũ ở máy này
+      return true;
+    }
+    if (done.length !== loc.done.length) {
+      loc.done = done;
+      LS.set('pos:' + id, loc);
+      return true;
+    }
+    return false;
+  }
+  function offerPos(id, rem) {
+    const key = id + '@' + rem.ts + '@' + rem.dev;
+    if (Cloud.offered === key) return;
+    Cloud.offered = key;
+    const goRem = (announce) => {
+      if (view !== 'read' || !R.book || R.book.id !== id) return;
+      const pos = resolvePos(R.book, rem);
+      openUnit(pos.u, pos, announce);
+    };
+    // chưa chạm gì vào sách: chuyển thẳng tới chỗ đã đọc
+    if (!R.touched) { goRem(true); return; }
+    toast('Trên thiết bị khác bạn đã đọc tới: ' + (rem.ut || 'phần khác'), 'Chuyển tới', () => { markMoved(); goRem(false); }, 9000);
+  }
+  function mergeSrs(id, x) {
+    const loc = getSrs(id), rc0 = x.c && typeof x.c === 'object' ? x.c : {};
+    let changed = false;
+    Object.keys(rc0).forEach((k) => {
+      const r = rc0[k];
+      if (!Array.isArray(r) || r.length < 3) return;
+      const l = loc.c[k];
+      if (!Array.isArray(l) || num(r[2]) > num(l[2])) { loc.c[k] = [num(r[0]), num(r[1]), num(r[2])]; changed = true; }
+    });
+    if (changed) { loc.ts = Math.max(loc.ts, num(x.ts)); LS.set('srs:' + id, loc); }
+    return changed;
+  }
+  function pushNewer(kind) {
+    if (kind === 'progress') {
+      LS.keys('pos:').forEach((id) => {
+        if (!isId(id)) return;
+        const loc = getPos(id), rem = cleanPos(Cloud.rem.progress[id]);
+        if (!loc) return;
+        if (!rem || loc.ts > rem.ts || loc.done.some((k) => rem.done.indexOf(k) < 0)) Cloud.savePos(id);
+      });
+    } else if (kind === 'srs') {
+      LS.keys('srs:').forEach((id) => {
+        if (!isId(id)) return;
+        const loc = getSrs(id), rem = Cloud.rem.srs[id], rcs = rem && rem.c && typeof rem.c === 'object' ? rem.c : {};
+        if (Object.keys(loc.c).some((k) => !Array.isArray(rcs[k]) || num(loc.c[k][2]) > num(rcs[k][2]))) Cloud.saveSrs(id);
+      });
+    }
+    Object.keys(Cloud.W).forEach((k) => { if (Cloud.W[k].kind === kind) flushOne(k); });
+  }
+  function queueWrite(key, kind, pathFn, dataFn, gap) {
+    if (!Cloud.db || !Cloud.uid || Cloud.off) return;
+    const w = Cloud.W[key] || (Cloud.W[key] = { last: 0, busy: false, t: 0, json: '', dirty: false, tries: 0 });
+    w.kind = kind; w.pathFn = pathFn; w.fn = dataFn; w.gap = gap; w.dirty = true;
+    if (w.busy || w.t) return;
+    w.t = setTimeout(() => flushOne(key), Math.max(250, w.last + gap - Date.now()));
+  }
+  function flushOne(key) {
+    const w = Cloud.W[key];
+    if (!w) return;
+    clearTimeout(w.t);
+    w.t = 0;
+    if (!w.dirty || w.busy || !Cloud.db || Cloud.off || !Cloud.conf[w.kind]) return; // chờ máy chủ trả lời lần đầu rồi mới ghi
+    const data = w.fn();
+    w.dirty = false;
+    if (!data) return;
+    const json = JSON.stringify(data);
+    if (json === w.json) return;
+    let ref;
+    try { ref = Cloud.db.doc(w.pathFn()); } catch (e) { return; }
+    w.busy = true;
+    ref.set(data).then(() => { w.json = json; w.tries = 0; }, (e) => {
+      const c = e && e.code;
+      if (c === 'invalid_argument') { Cloud.off = true; Cloud.ro = true; setSync('ro'); } else if (c === 'quota_exceeded') { Cloud.off = true; toast('Bộ nhớ đám mây đã đầy. Tiến độ chỉ lưu trên máy này.'); } else if (c === 'resource_exhausted') { w.last = Date.now() + 30000; w.dirty = true; } else if (c === 'revoked' || c === 'not_granted' || c === 'capability_disabled' || c === 'capability_removed') { Cloud.off = true; setSync('err'); } else if (w.tries < 2) { w.tries++; w.dirty = true; w.last = Date.now() + 2000 + Math.random() * 3000 - w.gap; }
+    }).then(() => {
+      w.busy = false;
+      w.last = Math.max(w.last, Date.now());
+      if (w.dirty) { w.dirty = false; queueWrite(key, w.kind, w.pathFn, w.fn, w.gap); }
+    });
+  }
+  function flushAll() { Object.keys(Cloud.W).forEach((k) => { if (Cloud.W[k].dirty) flushOne(k); }); }
+  Cloud.savePos = (id) => queueWrite('p:' + id, 'progress', () => Cloud.base + '/lists/progress/' + id, () => (S.pos[id] ? Object.assign({}, S.pos[id]) : null), 5000);
+  Cloud.saveSrs = (id) => queueWrite('s:' + id, 'srs', () => Cloud.base + '/lists/srs/' + id, () => (S.srs[id] ? { c: S.srs[id].c, ts: S.srs[id].ts } : null), 3000);
+  Cloud.saveSettings = () => queueWrite('set', 'settings', () => Cloud.base + '/settings', () => Object.assign({}, S.set), 2000);
+
+  // ---------- vẽ lại khi dữ liệu đổi ----------
+  let refT = 0;
+  function refreshNow() {
+    clearTimeout(refT);
+    refT = 0;
+    if (view === 'lib') renderLib();
+    else if (view === 'book' && S.byId[S.bookId]) renderBook(S.byId[S.bookId]);
+  }
+  function refreshSoon() { if (!refT) refT = setTimeout(refreshNow, 150); }
+
+  // ---------- sự kiện ----------
+  ACT['lib-search'] = () => {
+    const box = $('libSearch');
+    box.hidden = !box.hidden;
+    if (!box.hidden) setTimeout(() => $('qLib').focus(), 30);
+    else { S.q = ''; $('qLib').value = ''; renderShelves(); }
+  };
+  $('qLib').addEventListener('input', (e) => { S.q = e.target.value; renderShelves(); });
+  ACT.ft = (el) => { S.fTopic = el.getAttribute('data-v'); LS.set('fTopic', S.fTopic); renderLib(); };
+  ACT.fy = (el) => { S.fType = el.getAttribute('data-v'); LS.set('fType', S.fType); renderLib(); };
+  ACT['go-lib'] = () => back('#');
+  ACT['close-reader'] = () => back(R.openId ? '#b-' + R.openId : '#');
+
+  document.addEventListener('click', (e) => {
+    if (S.swiped) { S.swiped = false; e.preventDefault(); return; }
+    const t = e.target;
+    if (!t || !t.closest) return;
+    const a = t.closest('a');
+    if (a) {
+      if (a.classList.contains('ci')) { e.preventDefault(); showRefs(a.getAttribute('data-r')); return; }
+      if (a.classList.contains('fn')) { e.preventDefault(); showNote(a.getAttribute('data-n')); return; }
+      if (a.classList.contains('il')) { e.preventDefault(); jumpAnchor(a.getAttribute('data-anchor')); return; }
+      if (a.hasAttribute('data-to')) { e.preventDefault(); markMoved(); applyPos({ b: +a.getAttribute('data-to'), r: 0 }); savePosSoon(); return; }
+      const href = a.getAttribute('href') || '';
+      if (/^#(b|r)-[a-z0-9-]+$/.test(href)) { e.preventDefault(); go(href); return; }
+      return;
+    }
+    const el = t.closest('[data-act]');
+    if (el) {
+      const f = ACT[el.getAttribute('data-act')];
+      if (f) { e.preventDefault(); f(el, e); }
+      return;
+    }
+    if (!t.closest('button,input,label,summary,select,textarea,.ov')) readerTap(e);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { if (!$('ov').hidden) { e.preventDefault(); closeOv(); } return; }
+    if (view !== 'read' || !$('ov').hidden || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    markMoved();
+    if (S.set.mode !== 'paged') return;
+    if (['ArrowRight', 'PageDown', ' '].indexOf(e.key) >= 0) { e.preventDefault(); nextPage(); } else if (['ArrowLeft', 'PageUp'].indexOf(e.key) >= 0) { e.preventDefault(); prevPage(); }
+  });
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('wheel', markMoved, { passive: true });
+  const rview = $('rview');
+  let tx0 = 0, ty0 = 0, tt0 = 0;
+  rview.addEventListener('touchstart', (e) => {
+    markMoved();
+    const p = e.touches[0];
+    tx0 = p.clientX; ty0 = p.clientY; tt0 = Date.now();
+  }, { passive: true });
+  rview.addEventListener('touchend', (e) => {
+    if (S.set.mode !== 'paged' || view !== 'read') return;
+    const p = e.changedTouches[0], dx = p.clientX - tx0, dy = p.clientY - ty0;
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.4 && Date.now() - tt0 < 800) {
+      S.swiped = true;
+      setTimeout(() => { S.swiped = false; }, 400);
+      if (dx < 0) nextPage(); else prevPage();
+    }
+  }, { passive: true });
+  $('ov').addEventListener('touchmove', (e) => { if (e.target.classList && e.target.classList.contains('ov-bg')) e.preventDefault(); }, { passive: false });
+
+  let rzT = 0;
+  window.addEventListener('resize', () => {
+    clearTimeout(rzT);
+    rzT = setTimeout(() => {
+      if (view !== 'read' || !R.book || R.u < 0) return;
+      const a = R.last || { b: 0, r: 0 };
+      if (S.set.mode === 'paged') { layoutPaged(); pagedGo(a); } else if (window.innerWidth !== R.vw) { R.vw = window.innerWidth; applyPos(a); }
+    }, 160);
+  });
+  R.vw = window.innerWidth;
+  // chữ tải xong làm khối cao lên: giữ đúng chỗ đọc nếu người đọc chưa cuộn
+  const rcRO = window.ResizeObserver ? new ResizeObserver(() => {
+    if (view === 'read' && S.set.mode !== 'paged' && R.want && !R.moved && Date.now() < R.wantUntil) applyPos(R.want);
+  }) : null;
+  if (rcRO) rcRO.observe(rc);
+
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { if (view === 'read') savePosNow(); flushAll(); } });
+  window.addEventListener('pagehide', () => { if (view === 'read') savePosNow(); flushAll(); });
+  window.addEventListener('error', (e) => {
+    const msg = String(e && e.message || '');
+    if (/ResizeObserver/.test(msg) || !e.filename || !(/(app|md)\.js/.test(e.filename) || (EMBED && e.filename.split('#')[0] === location.href.split('#')[0]))) return;
+    const el = $('err');
+    el.textContent = 'Có lỗi khi hiển thị (' + msg.slice(0, 120) + '). Hãy tải lại trang.';
+    el.hidden = false;
+  });
+  window.addEventListener('claude:export', (e) => {
+    const d = e && e.detail;
+    if (!d || typeof d.setRows !== 'function' || view !== 'lib') return;
+    d.setRows('#shelves', S.lib.map((m) => ({
+      'Sách': m.title, 'Chủ đề': m.topic, 'Loại': m.type, 'Thời gian đọc': m.minutes + ' phút', 'Đã đọc': pctOfPos(getPos(m.id)) + '%'
+    })));
+  });
+
+  // ---------- khởi động ----------
+  let booted = false;
+  function start(data) {
+    if (booted) return;
+    booted = true;
+    try { history.scrollRestoration = 'manual'; } catch (e) { /* bỏ qua */ }
+    if (data && typeof data.h === 'string' && !location.hash && /^#(b|r)-[a-z0-9-]{1,80}$/.test(data.h)) {
+      try { history.replaceState(history.state, '', data.h); } catch (e) { /* bỏ qua */ }
+    }
+    applySettings();
+    rebuildLib();
+    renderLib();
+    loadLibrary().then(() => {
+      S.libReady = true;
+      rebuildLib();
+      if (!location.hash) {
+        const last = LS.get('last', null);
+        // đóng ứng dụng khi đang đọc → mở lại đúng cuốn và đúng chỗ
+        if (last && last.v === 'r' && isId(last.id) && Date.now() - num(last.ts) < 30 * DAY) {
+          try { history.replaceState({ eb: 0 }, '', '#r-' + last.id); } catch (e) { /* bỏ qua */ }
+        }
+      }
+      route();
+    });
+    initCloud();
+  }
+  const hot = window.claude && window.claude.hot;
+  if (hot && typeof hot.snapshot === 'function') { try { hot.snapshot(() => ({ h: location.hash })); } catch (e) { /* bỏ qua */ } }
+  if (hot && typeof hot.ready === 'function') {
+    try { hot.ready(start); } catch (e) { start({}); }
+    setTimeout(() => start({}), 1500);
+  } else start((hot && hot.data) || {});
+})();
+
+</script>
 </body>
 </html>
